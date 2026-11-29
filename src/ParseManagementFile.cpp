@@ -163,6 +163,7 @@ void ParseManagementFile(CModel *&pModel, optStruct &Options)
     else if(!strcmp(s[0],":LookupTable"))                 { code=30; }
     else if(!strcmp(s[0],":OverrideStageDischargeCurve")) { code=31; }
     else if(!strcmp(s[0],":LookupTableFromCSV"))          { code=32; }
+    else if(!strcmp(s[0],":2DLookupTable"))               { code=33; }
 
     else if(!strcmp(s[0],":LoopThrough"))                 { code=40; }
     else if(!strcmp(s[0],":EndLoopThrough"))              { code=41; }
@@ -930,7 +931,67 @@ void ParseManagementFile(CModel *&pModel, optStruct &Options)
       delete ppCSV;
       break;
     }
+    case(33):  //----------------------------------------------
+    {/*:2DLookupTable [name]
+         Nrow Ncol
+            y1   y2  y3...yM
+         x1 v11 v12 v13...v1M
+         x2 v21 v22 v23...v2M
+         ...
+         xN vN1 vN2 vN3...vNM
+       :End2DLookupTable
+     */
+      if(Options.noisy) { cout <<"LookupTable"<<endl; }
 
+      string name = s[1];
+
+      pp->Tokenize(s,Len);
+      int N = s_to_i(s[0]);
+      int M = s_to_i(s[1]);
+
+      double *aX = new double[N];
+      double *aY = new double[M];
+      double **aA = new double *[N];
+      for(int i = 0; i < N; i++)
+      {
+        aA[i]=new double [M];
+      }
+      //first row
+      pp->Tokenize(s,Len);
+      if (Len>=M+1){
+        for(int j = 0; j < M; j++)
+        {
+          aY[j]=s_to_d(s[j]); 
+        }
+      }
+      //body
+      for(int i = 0; i < N; i++)
+      {
+        pp->Tokenize(s,Len);
+        if(IsComment(s[0],Len)) { i--; }
+        else {
+          if(Len>=M+1) {
+            aX[i] = s_to_d(s[0]);
+            for(int j = 0; j < M; j++)
+            {
+              aA[i][j]=s_to_d(s[j]); 
+            }
+          }
+          else {
+            WriteWarning("Incorrect line length (<2) in :LookupTable command",Options.noisy);
+          }
+        }
+      }
+      pp->Tokenize(s,Len); //:EndLookupTable
+
+      C2DLookupTable *pLUT = new C2DLookupTable(name,aX,aY,aA,N,M);
+      pDO->Add2DUserLookupTable(pLUT);
+
+      delete [] aX;
+      delete [] aY;
+      for(int i = 0; i < N; i++){delete [] aA[i];} delete [] aA;
+      break;
+    }
     case(40):  //----------------------------------------------
     { /*:LoopThrough [SB_GROUP or DEMAND_GROUP] [group name]  */
       if(Options.noisy) { cout <<"Start Loop"<<endl; }

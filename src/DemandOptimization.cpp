@@ -59,6 +59,8 @@ CDemandOptimizer::CDemandOptimizer(CModel *pMod)
 
   _nUserLookupTables=0;
   _pUserLookupTables=NULL;
+  _n2DUserLookupTables=0;
+  _p2DUserLookupTables=NULL;
 
   _aUpstreamDemands=NULL;
   _aUpCount=NULL;
@@ -93,12 +95,13 @@ CDemandOptimizer::~CDemandOptimizer()
   if (DESTRUCTOR_DEBUG){
     cout<<"DESTROYING DEMAND OPTIMIZER"<<endl;
   }
-  for (int i=0;i<_nDecisionVars;    i++){delete _pDecisionVars[i];    }delete [] _pDecisionVars;
-  for (int i=0;i<_nUserDecisionVars;i++){                             }delete [] _pUserDecisionVars;
-  for (int i=0;i<_nUserTimeSeries;  i++){delete _pUserTimeSeries[i];  }delete [] _pUserTimeSeries;
-  for (int i=0;i<_nUserLookupTables;i++){delete _pUserLookupTables[i];}delete [] _pUserLookupTables;
-  for (int i=0;i<_nWorkflowVars;    i++){delete _pWorkflowVars[i];    }delete [] _pWorkflowVars;
-  for (int i=0;i<_nDemandGroups;    i++){delete _pDemandGroups[i];    }delete [] _pDemandGroups;
+  for (int i=0;i<_nDecisionVars;      i++){delete _pDecisionVars[i];      }delete [] _pDecisionVars;
+  for (int i=0;i<_nUserDecisionVars;  i++){                               }delete [] _pUserDecisionVars;
+  for (int i=0;i<_nUserTimeSeries;    i++){delete _pUserTimeSeries[i];    }delete [] _pUserTimeSeries;
+  for (int i=0;i<_nUserLookupTables;  i++){delete _pUserLookupTables[i];  }delete [] _pUserLookupTables;
+  for (int i=0;i<_n2DUserLookupTables;i++){delete _p2DUserLookupTables[i];}delete [] _p2DUserLookupTables;
+  for (int i=0;i<_nWorkflowVars;      i++){delete _pWorkflowVars[i];      }delete [] _pWorkflowVars;
+  for (int i=0;i<_nDemandGroups;      i++){delete _pDemandGroups[i];      }delete [] _pDemandGroups;
   delete [] _pDemands; //just deletes pointers. objects deleted within subbasin/reservoir
   delete [] _aDisableSDCurve;
   delete [] _aRevertToSDCurve;
@@ -480,7 +483,14 @@ void CDemandOptimizer::AddUserLookupTable(const CLookupTable *pLUT)
   if (!DynArrayAppend((void**&)(_pUserLookupTables),(void*)(pLUT),_nUserLookupTables)){
    ExitGracefully("CDemandOptimizer::AddUserLookupTable: adding NULL lookup table",BAD_DATA);}
 }
-
+//////////////////////////////////////////////////////////////////
+/// \brief adds 2D user lookup table
+//
+void CDemandOptimizer::Add2DUserLookupTable(const C2DLookupTable *pLUT)
+{
+  if (!DynArrayAppend((void**&)(_p2DUserLookupTables),(void*)(pLUT),_n2DUserLookupTables)){
+   ExitGracefully("CDemandOptimizer::Add2DUserLookupTable: adding NULL 2D lookup table",BAD_DATA);}
+}
 //////////////////////////////////////////////////////////////////
 /// \brief adds decision variable constraint OR goal to _pGoals member array
 /// \param pGoal [in] - goal/constraint structure

@@ -258,6 +258,9 @@ private: /*------------------------------------------------------*/
   int             _nUserLookupTables;   //< number of user variable lookup tables
   CLookupTable  **_pUserLookupTables;   //< array of pointers to user variable lookup tables
 
+  int             _n2DUserLookupTables; //< number of 2D user variable lookup tables
+  C2DLookupTable**_p2DUserLookupTables; //< array of pointers to 2D user variable lookup tables
+
   int             _nHistoryItems;      //< size of flow/demand/stage history that needs to be stored (in time steps) (from :LookbackDuration)
   double        **_aQhist;             //< history of subbasin discharge [size: _nEnabledSBs * _nHistoryItems]
   double        **_aDhist;             //< history of actual delivery [size: _nEnabledSBs * _nHistoryItems]
@@ -338,6 +341,7 @@ public: /*------------------------------------------------------*/
   void   AddWorkflowVariable   (const workflowVar *pCV);
   void   AddUserTimeSeries     (const CTimeSeries *pTS);
   void   AddUserLookupTable    (const CLookupTable *pLUT);
+  void   Add2DUserLookupTable  (const C2DLookupTable *pLUT);
   void   AddNonLinVariable     (const string name, const string targetDV);
 
   void   AddWaterDemand        (CDemand *pDem);

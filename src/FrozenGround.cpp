@@ -202,6 +202,7 @@ void   CmvFrozenGround::GetRatesOfChange( const double      *state_vars,
     double pct_froz =state_vars[iPctFrz];
     double soil_wc  =state_vars[iSoil];
     double snow_depth=pHRU->GetSnowDepth()/MM_PER_METER; //[m]
+    double max_stor  =pHRU->GetSoilCapacity(0);//[mm]
 
     double thickness =pHRU->GetSoilThickness(0)/MM_PER_METER; //[m]
     double kappa_s   =pHRU->GetSoilProps(0)->thermal_cond;    //[MJ/m/d/K]
@@ -209,15 +210,15 @@ void   CmvFrozenGround::GetRatesOfChange( const double      *state_vars,
     double poro      =pHRU->GetSoilProps(0)->porosity;
     double damp_coeff=pHRU->GetSurfaceProps()->snow_dampen_coeff; //[1/m]
 
-    double sat =soil_wc/(poro*thickness*MM_PER_METER);
+    double sat =soil_wc/max_stor;
 
     double heat_cap  =CalculateHeatCapacity       (poro,c_s      ,sat,pct_froz);
     double therm_cond=CalculateThermalConductivity(poro,kappa_s  ,sat,pct_froz);
 
     double C_ice=0.0;       //effective heat capacity correction term during freeze/melt
     const double RANGE=2.0; //[-degC] - minimum temp at which freezing happens
-    if ((soil_temp>-RANGE) && (soil_temp<0.1)){
-      C_ice=DENSITY_ICE*LH_FUSION*sat*poro/(RANGE+0.1); //RANGE+0.1 is temp range, in  degC - allows quick freezing of drier soils
+    if ((soil_temp>-RANGE) && (soil_temp<0.0)){
+      C_ice=DENSITY_ICE*LH_FUSION*sat*poro/RANGE; //RANGE is temp range, in  degC - allows quick freezing of drier soils
     }
 
     double snow_factor=exp(-damp_coeff*snow_depth);
@@ -228,7 +229,7 @@ void   CmvFrozenGround::GetRatesOfChange( const double      *state_vars,
 
     //[MJ/m/d/K]/[m^2]/[MJ/m3/K]*[C]*[d]=[degC]
 
-    double pct_froz_new=1.0-min(max((soil_temp_new+RANGE)/(RANGE+0.1),0.0),1.0); //linear variation from -3 to 0.1 degrees
+    double pct_froz_new=1.0-min(max((soil_temp_new+RANGE)/(RANGE),0.0),1.0); //linear variation from -2 to 0.0 degrees
 
     rates[0]=(soil_temp_new-soil_temp)/Options.timestep;   //SOIL_TEMP->SOIL_TEMP;
     rates[1]=(pct_froz_new -pct_froz )/Options.timestep;   //SOIL_PCT_FROZ->SOIL_PCT_FROZ;

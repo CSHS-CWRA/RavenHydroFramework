@@ -21,6 +21,7 @@ expressionTerm::expressionTerm()
   value =0.0;
   pTS   =NULL;
   pLT   =NULL;
+  p2DLT =NULL;
   timeshift=0;
   p_index  =DOESNT_EXIST;
   HRU_index=DOESNT_EXIST;
@@ -313,6 +314,7 @@ string expTypeToString(termtype &typ){
     case(TERM_TS):      return "TERM_TS"; break;
     case(TERM_LT):      return "TERM_LT"; break;
     case(TERM_DLT):     return "TERM_DLT"; break;
+    case(TERM_2DLT):    return "TERM_2DLT"; break;
     case(TERM_CONST):   return "TERM_CONST"; break;
     case(TERM_HRU):     return "TERM_HRU"; break;
     case(TERM_SB):      return "TERM_SB"; break;
@@ -673,6 +675,46 @@ bool CDemandOptimizer::ConvertToExpressionTerm(const string s, expressionTerm* t
       term->type        =TERM_DLT;
       if (!found) {
         warn="ConvertToExpression: unrecognized lookup table name in @dlookup command"+warnstring;
+        ExitGracefully(warn.c_str(), BAD_DATA_WARN);
+        return false;
+      }
+    }
+  }
+  //----------------------------------------------------------------------
+  else if (s.substr(0, 8) == "@2Dlookup(")//lookup table (e.g., @2Dlookup(my_table,EXPRESSION,EXPRESSION) -NOW SUPPORTS NESTED FUNCTIONS
+  {
+    string name;
+    string x_in,y_in;
+    size_t is = s.find("@2Dlookup(");
+    size_t ie = s.find(",",is);
+    size_t ie2= s.find_last_of(",",ie);
+    size_t ip = s.find_last_of(")");
+    if (ie == NPOS) {
+      warn="ConvertToExpressionTerm: missing comma in @2Dlookup expression"+warnstring;
+      ExitGracefully(warn.c_str(),BAD_DATA_WARN);
+    }
+    if (ip == NPOS) {
+      warn="ConvertToExpressionTerm: missing end parentheses in @2Dlookup expression"+warnstring;
+      ExitGracefully(warn.c_str(), BAD_DATA_WARN);
+    }
+    if ((is != NPOS) && (ie != NPOS) && (ie2!=NPOS))
+    {
+      bool found=false;
+      name = s.substr(is+10,ie-(is+10));
+      x_in = s.substr(ie+1,ie2-(ie+1));
+      y_in = s.substr(ie2+1,ip-(ie2+1));
+      term->p2DLT=NULL;
+      for (int i = 0; i < _n2DUserLookupTables; i++) {
+        if (StringToUppercase(_p2DUserLookupTables[i]->GetName()) == StringToUppercase(name)) {
+          term->p2DLT = _p2DUserLookupTables[i];
+          found=true;
+        }
+      }
+      term->nested_exp1 =x_in;
+      term->nested_exp2 =y_in;
+      term->type        =TERM_2DLT;
+      if (!found) {
+        warn="ConvertToExpression: unrecognized lookup table name in @2Dlookup command"+warnstring;
         ExitGracefully(warn.c_str(), BAD_DATA_WARN);
         return false;
       }
@@ -1609,6 +1651,14 @@ double CDemandOptimizer::EvaluateTerm(expressionTerm **pTerms,const int k, const
     kk=pT->nested_ind1;
     x=EvaluateTerm(pTerms,kk,t);
     return pT->pLT->GetSlope(x); //decision variable can't be in lookup table
+  }
+  else if (pT->type == TERM_2DLT)
+  {
+    kk=pT->nested_ind1;
+    x=EvaluateTerm(pTerms,kk,t);
+    kk=pT->nested_ind2;
+    y=EvaluateTerm(pTerms,kk,t);
+    return pT->p2DLT->GetValue(x,y); //decision variable can't be in lookup table
   }
   else if (pT->type == TERM_HRU)
   {
