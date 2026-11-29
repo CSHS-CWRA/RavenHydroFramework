@@ -124,9 +124,9 @@ void CmvOWEvaporation::GetRatesOfChange(const double* state_vars,
     if(pHRU->IsLinkedToReservoir()) { return; }//reservoir-linked HRUs handle ET via reservoir MB
 
     if (!Options.suppressCompetitiveET) {
-        //competitive ET - reduce PET by AET
-        OWPET -= (state_vars[pModel->GetStateVarIndex(AET)] / Options.timestep);
-        OWPET = max(OWPET, 0.0);
+      //competitive ET - reduce PET by AET
+      OWPET -= (state_vars[pModel->GetStateVarIndex(AET)] / Options.timestep);
+      OWPET = max(OWPET, 0.0);
     }
 
     //-------------------------------------------------------------------
@@ -280,6 +280,12 @@ void CmvLakeEvaporation::GetRatesOfChange(const double                  *state_v
 
   double OWPET;
   OWPET = pHRU->GetForcingFunctions()->OW_PET;          //calls PET rate [mm/d]
+
+  if (!Options.suppressCompetitiveET) {
+    //competitive ET - reduce PET by AET
+    OWPET -= (state_vars[pModel->GetStateVarIndex(AET)] / Options.timestep);
+    OWPET = max(OWPET, 0.0);
+  }
 
   if (type==LAKE_EVAP_BASIC)//-------------------------------------
   {
