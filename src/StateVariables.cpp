@@ -149,6 +149,7 @@ string CStateVariable::GetStateVarLongName(const sv_type typ, const int layerind
   case(GA_MOISTURE_INIT):   {name="Green Ampt initial soil Water"; break;}
   case(LATERAL_EXCHANGE):   {name="Lateral exchange storage";   break;}
   case(SNOW_DRIFT):         {name="Blowing Snow";               break;}
+  case(SNOW_AVAIL):         {name="Suspendable Snow";           break;}
   case(LAKE_STORAGE):       {name="Net Lake Storage";           break;}
   case(MIN_DEP_DEFICIT):    {name="Minimum depression deficit"; break;}
   case(CONTRIB_FRAC):       {name="Contributing area fraction"; break;}
@@ -266,6 +267,7 @@ string CStateVariable::GetStateVarUnits(const sv_type typ)
   case(GA_MOISTURE_INIT): {units="mm"; break;}
   case(LATERAL_EXCHANGE): {units="mm"; break;}
   case(SNOW_DRIFT):       {units="mm"; break;}
+  case(SNOW_AVAIL):       {units="mm"; break;}
   case(LAKE_STORAGE):     {units="mm"; break;}
   case(MIN_DEP_DEFICIT):  {units="mm"; break;}
   case(CONTRIB_FRAC):     {units="0-1";break;}
@@ -384,6 +386,7 @@ sv_type CStateVariable::StringToSVType(const string s, int &layer_index,bool str
   else if (!tmp.compare("SNOW_AGE"        )){typ=SNOW_AGE;}
   else if (!tmp.compare("SNODRIFT_TEMP"   )){typ=SNODRIFT_TEMP;}
   else if (!tmp.compare("SNOW_DRIFT"      )){typ=SNOW_DRIFT;}
+  else if (!tmp.compare("SNOW_AVAIL"      )){typ=SNOW_AVAIL;}
   else if (!tmp.compare("ICE_THICKNESS"   )){typ=ICE_THICKNESS;}
   else if (!tmp.compare("SOIL_PCT_FROZ"   )){typ=SOIL_PCT_FROZ;}
   else if (!tmp.compare("GLACIER"         )){typ=GLACIER;}
@@ -465,6 +468,7 @@ string CStateVariable::SVTypeToString(const sv_type typ, const int layerindex)
     case(CUM_INFIL):          {name="CUM_INFIL";                break;}
     case(GA_MOISTURE_INIT):   {name="GA_MOISTURE_INIT";         break;}
     case(SNOW_DRIFT):         {name="SNOW_DRIFT";               break;}
+    case(SNOW_AVAIL):         {name="SNOW_AVAIL";               break;}
     case(LAKE_STORAGE):       {name="LAKE_STORAGE";             break;}
     case(MIN_DEP_DEFICIT):    {name="MIN_DEP_DEFICIT";          break;}
     case(CONTRIB_FRAC):       {name="CONTRIB_FRAC";             break;}

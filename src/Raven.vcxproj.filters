@@ -124,6 +124,9 @@
     <Filter Include="Source Files\Hydrological Processes\Lateral Processes">
       <UniqueIdentifier>{04102f78-8f69-47ff-95ac-2546f005d123}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Hydrological Processes\Cold Regions Processes">
+      <UniqueIdentifier>{77ac00bf-222e-4f4c-9984-73663c070446}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HydroProcessABC.cpp">
@@ -507,6 +510,9 @@
     <ClCompile Include="FrozenGround.cpp">
       <Filter>Source Files\Hydrological Processes\Energy Processes</Filter>
     </ClCompile>
+    <ClCompile Include="BlowingSnow.cpp">
+      <Filter>Source Files\Hydrological Processes\Snow Water Processes</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Properties.h">
@@ -528,9 +534,6 @@
       <Filter>Header Files\Hydrological Processes</Filter>
     </ClInclude>
     <ClInclude Include="Precipitation.h">
-      <Filter>Header Files\Hydrological Processes</Filter>
-    </ClInclude>
-    <ClInclude Include="SnowMovers.h">
       <Filter>Header Files\Hydrological Processes</Filter>
     </ClInclude>
     <ClInclude Include="SoilWaterMovers.h">
@@ -562,9 +565,6 @@
     </ClInclude>
     <ClInclude Include="StateVariables.h">
       <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="GlacierProcesses.h">
-      <Filter>Header Files\Hydrological Processes</Filter>
     </ClInclude>
     <ClInclude Include="Albedo.h">
       <Filter>Header Files\Hydrological Processes</Filter>
@@ -625,9 +625,6 @@
     </ClInclude>
     <ClInclude Include="LatAdvection.h">
       <Filter>Header Files\Transport</Filter>
-    </ClInclude>
-    <ClInclude Include="PrairieSnow.h">
-      <Filter>Header Files\Hydrological Processes</Filter>
     </ClInclude>
     <ClInclude Include="ProcessGroup.h">
       <Filter>Header Files\Hydrological Processes</Filter>
@@ -725,14 +722,26 @@
     <ClInclude Include="LatConnect.h">
       <Filter>Header Files\Hydrological Processes</Filter>
     </ClInclude>
-    <ClInclude Include="IceFlow.h">
-      <Filter>Header Files\Hydrological Processes</Filter>
-    </ClInclude>
     <ClInclude Include="AgeTracers.h">
       <Filter>Header Files\Transport</Filter>
     </ClInclude>
     <ClInclude Include="ResidualErrorModel.h">
       <Filter>Header Files\Input/Output</Filter>
+    </ClInclude>
+    <ClInclude Include="BlowingSnow.h">
+      <Filter>Header Files\Hydrological Processes\Cold Regions Processes</Filter>
+    </ClInclude>
+    <ClInclude Include="GlacierProcesses.h">
+      <Filter>Header Files\Hydrological Processes\Cold Regions Processes</Filter>
+    </ClInclude>
+    <ClInclude Include="IceFlow.h">
+      <Filter>Header Files\Hydrological Processes\Cold Regions Processes</Filter>
+    </ClInclude>
+    <ClInclude Include="PrairieSnow.h">
+      <Filter>Header Files\Hydrological Processes\Cold Regions Processes</Filter>
+    </ClInclude>
+    <ClInclude Include="SnowMovers.h">
+      <Filter>Header Files\Hydrological Processes\Cold Regions Processes</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -955,6 +955,7 @@ enum sv_type
   SNOW_AGE,                ///< [d] snow age, in days
   SNODRIFT_TEMP,           ///< [C] temperature of drifting snow
   SNOW_DRIFT,              ///< [mm as SWE] drifting snow storage
+  SNOW_AVAIL,              ///< [mm as SWE] snow which is available for blowing/suspension
   ICE_THICKNESS,           ///< [mm as SWE] lake ice thickness
 
   SNOW_ALBEDO,             ///< [-] Snow Surface albedo
@@ -977,6 +978,7 @@ enum sv_type
   // Special - internal flags
   STREAMFLOW,              ///< only used for referencing in data assimilation
   RESERVOIR_STAGE,         ///< only used for referencing in data assimilation
+
   UNRECOGNIZED_SVTYPE,     ///< Unrecognized type of state variable
   MULTIPLE_SVTYPE,         ///< Multiple State variables (for parsing)
   USERSPEC_SVTYPE          ///< User specified state variable type (for parsing)

@@ -256,6 +256,8 @@ struct surface_struct
   double bsnow_distrib;     ///< [-]       blowing snow distribution parameter
   double lakesnow_buffer_ht;///< [mmSWE]   height of snow above which potential melt energy doest reach lake ice
   double snow_dampen_coeff; ///< [1/m]     thermal dampening coefficient for Raniken et al soil temp model
+  double SBSM_age_rate;     ///< [1/d]     linear aging coefficient for simple blowing snow model
+  double SBSM_comp_rate;    ///< [1/d]     linear compression coefficient for simple blowing snow model
 
   //Glacier parameters
   double glac_storage_coeff;   ///< [-]    maximum linear storage coefficient for glacial melt =K*G
