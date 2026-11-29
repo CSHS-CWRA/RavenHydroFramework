@@ -1272,12 +1272,34 @@ bool ParseHRUPropsFile(CModel *&pModel, const optStruct &Options, bool terrain_r
     WriteWarning(warn,Options.noisy);
   }
 
+  // Check for duplicate HRU IDs
+  //--------------------------------------------------------------------------
+  for (int k = 0; k < pModel->GetNumHRUs(); k++) {
+    for (int kk = 0; kk < k; kk++) {
+      if (pModel->GetHydroUnit(k)->GetHRUID() == pModel->GetHydroUnit(kk)->GetHRUID()) {
+        string warn = "ParseHRUFile: duplicate HRU ID " + to_string(pModel->GetHydroUnit(k)->GetHRUID()) + "found. HRU IDs should be unique.";
+        WriteWarning(warn.c_str(),Options.noisy);
+      }
+    }
+  }
+  // Check for duplicate SubBasin IDs
+  //--------------------------------------------------------------------------
+  for (int p = 0; p < pModel->GetNumSubBasins(); p++) {
+    for (int pp = 0; pp < p; pp++) {
+      if (pModel->GetSubBasin(p)->GetID()==pModel->GetSubBasin(pp)->GetID()) {
+        string warn = "ParseHRUFile: duplicate Subbasin ID " + to_string(pModel->GetSubBasin(pp)->GetID()) + "found. Subbasin IDs should be unique.";
+        WriteWarning(warn.c_str(),Options.noisy);
+      }
+    }
+  }
+
   // Add parameters needed for discharge initialization/reference flow calculation
   //--------------------------------------------------------------------------
   if ((pModel->GetNumSubBasins()>1) && (pModel->GetGlobalParams()->GetParameter("AVG_ANNUAL_RUNOFF")<0))
   {
-    // \todo [QA/QC]: reduce generalization- only really needed if routing method requires Q_REF
-    ExitGracefully("ParseHRUPropsFile:: AVG_ANNUAL_RUNOFF should be supplied (using :AvgAnnualRunoff command in .rvp file) if more than one basin is included in model",BAD_DATA_WARN);
+    if ((Options.routing != ROUTE_NONE) && (Options.routing !=ROUTE_MUSKINGUM_CUNGE)){
+      ExitGracefully("ParseHRUPropsFile:: AVG_ANNUAL_RUNOFF should be supplied (using :AvgAnnualRunoff command in .rvp file) if more than one basin is included in model",BAD_DATA_WARN);
+    }
   }
 
   //Check if Wetland HRUs exist but no depression storage present
@@ -1291,7 +1313,6 @@ bool ParseHRUPropsFile(CModel *&pModel, const optStruct &Options, bool terrain_r
     WriteWarning("Wetland HRUs exist but no hydrologic processes are found which invoke the DEPRESSION state variable.",Options.noisy);
   }
 
-
   // Check if terrain class is needed but not specified
   //--------------------------------------------------------------------------
   bool bad=false;
@@ -1301,7 +1322,7 @@ bool ParseHRUPropsFile(CModel *&pModel, const optStruct &Options, bool terrain_r
     }
   }
   if (bad) {
-        ExitGracefully("ParseHRUFile:: At least one model process requires terrain parameters. Cannot have NULL ([NONE]) Terrain class in :HRUs block",BAD_DATA_WARN);
+    ExitGracefully("ParseHRUFile:: At least one model process requires terrain parameters. Cannot have NULL ([NONE]) Terrain class in :HRUs block",BAD_DATA_WARN);
   }
 
   delete pp;
