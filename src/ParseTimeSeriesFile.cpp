@@ -135,6 +135,7 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
     else if  (!strcmp(s[0],":SpecifyGaugeForHRU"          )){code=102;}
     else if  (!strcmp(s[0],":AssimilateReservoirStage"    )){code=103;}
     else if  (!strcmp(s[0],":OverrideState"               )){code=104;}
+    else if  (!strcmp(s[0],":NaturalizeReservoir"         )){code=105;}
     //-----------------TRANSPORT--------------------------------
     else if  (!strcmp(s[0],":FixedConcentrationTimeSeries")){code=300; const_name=s[1];}
     else if  (!strcmp(s[0],":FixedTemperatureTimeSeries"  )){code=300; const_name="TEMPERATURE";}
@@ -769,7 +770,7 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
       break;
     }
     case (57): //---------------------------------------------
-    {/*:ReservoirTargetStage {long long SBID}
+    {/*:ReservoirTargetStage {long long SBID} {optional lookahead [d]} (in days from start of current timestep. default = dt)
        {yyyy-mm-dd} {hh:mm:ss.0} {double timestep} {int nMeasurements}
        {double h_target} x nMeasurements [m]
        :EndReservoirTargetStage
@@ -777,7 +778,9 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
       if (Options.noisy) {cout <<"Reservoir Target Stage Time Series"<<endl;}
       SBID=DOESNT_EXIST;
       CSubBasin *pSB;
+      double lookahead(0);
       if (Len>=2){SBID=s_to_ll(s[1]);}
+      if (Len>=3){lookahead=s_to_d(s[2]);}
       pSB=pModel->GetSubBasinByID(SBID);
       pTimeSer=CTimeSeries::Parse(p,true,"_TargetStage_"+to_string(SBID),SBID,"none",Options);
       if((pSB!=NULL) && (pSB->GetReservoir()!=NULL)) {
@@ -786,6 +789,9 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
         }
         else {
           pSB->GetReservoir()->AddTargetStageTimeSeries(pTimeSer);
+        }
+        if (lookahead>0){
+          pSB->GetReservoir()->SetTargetLookahead(lookahead,Options);
         }
       }
       else
@@ -1320,6 +1326,59 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
       sv_over *pSO=new sv_over(pTimeSer,kk,i);
       pModel->AddStateVarOverride(pSO);
 
+      break;
+    }
+    case (105)://----------------------------------------------
+    { /*:NaturalizeReservoir [SBID] [NAT_FLOWPAST or NAT_DATA]*/
+      if(Options.noisy) { cout <<"Naturalize Reservoir"<<endl; }
+      if (Len<3){
+        WriteWarning("ParseTimeSeriesFile: :NaturalizeReservoir command is incorrect length",Options.noisy);
+      }
+      else{
+        long long SBID=s_to_ll(s[1]);
+        CSubBasin *pBasin=pModel->GetSubBasinByID(SBID);
+        if (pBasin==NULL){
+          ExitGracefully("ParseTimeSeriesFile: invalid subbasin ID in :NaturalizeReservoir command",BAD_DATA_WARN);
+        }
+        CReservoir *pRes=pBasin->GetReservoir();
+        if(pRes==NULL) {
+          ExitGracefully("ParseTimeSeriesFile: subbasin in :NaturalizeReservoir command doesnt have reservoir",BAD_DATA_WARN);
+        }
+        if (!strcmp(s[2],"NAT_FLOWPAST")){
+          pRes->NaturalizeFlows();
+        }
+        else{
+          const CTimeSeriesABC *pObsStage;
+          const CTimeSeriesABC *pObsFlow;
+          bool ObsExists=false;
+          for(int i=0; i<pModel->GetNumObservedTS(); i++) {
+            if(IsContinuousStageObs(pModel->GetObservedTS(i),SBID)) {
+              pObsStage=pModel->GetObservedTS(i);
+              ObsExists=true;
+              break;
+            }
+          }
+          if(!ObsExists) {
+            warn="ParseTimeSeriesFile::NaturalizeReservoir: no stage observation time series associated with subbasin "+to_string(SBID)+". Cannot naturalize flow in this subbasin.";
+            WriteWarning(warn.c_str(),Options.noisy);
+            break;
+          }
+          ObsExists=false;
+          for(int i=0; i<pModel->GetNumObservedTS(); i++) {
+            if(IsContinuousFlowObs2(pModel->GetObservedTS(i),SBID)) {
+              pObsFlow=pModel->GetObservedTS(i);
+              ObsExists=true;
+              break;
+            }
+          }
+          if(!ObsExists) {
+            warn="ParseTimeSeriesFile::NaturalizeReservoir: no outflow observation  time series associated with subbasin "+to_string(SBID)+". Cannot naturalize flow in this subbasin.";
+            WriteWarning(warn.c_str(),Options.noisy);
+            break;
+          }
+          pRes->NaturalizeFlows(pObsStage,pObsFlow);
+        }
+      }
       break;
     }
     case (300)://----------------------------------------------

@@ -851,6 +851,7 @@ enum res_constraint
   RC_OVERRIDE_FLOW,
   RC_DRY_RESERVOIR,
   RC_MANAGEMENT,    //from management optimization
+  RC_NATURALIZED,
   RC_DZTR
 };
 

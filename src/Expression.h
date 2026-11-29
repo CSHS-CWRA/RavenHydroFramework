@@ -20,6 +20,7 @@ enum termtype
   TERM_TS,        //< time series @ts(name,n)
   TERM_LT,        //< lookup table @lookup(x)
   TERM_DLT,       //< lookup table derivative @dlookup(x)
+  TERM_2DLT,      //< 2D lookup table @2Dlookup(x,y)
   TERM_HRU,       //< state variable @HRU_var(SNOW,2345)
   TERM_SB,        //< state variable @SB_var(SNOW,234)
   TERM_CONST,     //< constant

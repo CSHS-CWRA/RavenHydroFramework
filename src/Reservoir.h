@@ -78,6 +78,7 @@ private:/*-------------------------------------------------------*/
   CTimeSeries *_pQminTS;             ///< Time series of minimum flow constraint [m3/s] (or NULL for no minimum)
   CTimeSeries *_pQdownTS;            ///< Time series of downstream flow soft target [m3/s] (or NULL for none)
   double       _QdownRange;          ///< range of acceptable target flows from Qdown [m3/s] (or zero for hard target)
+  double       _target_lookahead;    ///< time horizon for hitting future target stage [d] (default to tstep)
 
   double       _Qoptimized;          ///< proscribed outflow provided by management optimization routine [m3/s] (or RAV_BLANK_DATA for none)
 
@@ -94,11 +95,14 @@ private:/*-------------------------------------------------------*/
                                      ///< satisfied from this reservoir.
 
   bool          _assimilate_stage;   ///< true if assimilating lake stage for this reservoir
-  const CTimeSeriesABC *_pObsStage;  ///< observed lake stage
   bool          _assim_blank;        ///< true if observed stage is blank this time step
+  const CTimeSeriesABC *_pObsStage;  ///< observed lake stage
+  const CTimeSeriesABC *_pObsFlow;   ///< observed reservoir outflow (for naturalization)
 
   double        _DAadjust;            //< outflow adjustment - used for reporting overriden flows [m3/s]
   double        _DAadjust_last;       //< outflow adjustment [m3/s] from previous time step
+
+  bool          _naturalize;         //< remove impact of reservoir by estimating naturalized outflow from observed stage and outflow 
 
   int           _dry_timesteps;      //< number of time steps this reservoir dried out  during simulation
 
@@ -246,6 +250,10 @@ public:/*-------------------------------------------------------*/
   void              SetLakebedThickness      (const double &thick);
   void              SetLakebedConductivity   (const double &cond);
   void              SetLakeConvectionCoeff   (const double &conv);
+  void              SetTargetLookahead       (const double &lookahead, const optStruct &Options);
+
+  void              NaturalizeFlows          ();
+  void              NaturalizeFlows          (const CTimeSeriesABC *pObsLevel, const CTimeSeriesABC *pObsFlow);
 
   void              AddDemand                (CDemand *pDemand);
 

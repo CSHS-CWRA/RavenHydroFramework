@@ -76,18 +76,13 @@ string C2DLookupTable::GetName() const
 {
   return _name;
 }
-double C2DLookupTable::GetValue(const double& x, const double &y) const
-{
-  if (x==RAV_BLANK_DATA){return RAV_BLANK_DATA;}
-  if (y==RAV_BLANK_DATA){return RAV_BLANK_DATA;}
-  return InterpolateSurface(x,y,_aX,_aY,_aZ,_nRows,_nCols);
-}
+
 
 //////////////////////////////////////////////////////////////////
 // interpolates from 2D lookup table after clamping inputs to provided domain 
 //
 double InterpolateSurface(const double &x,const double &y,
-                          const double *aX,const double *aY,const double **aZ,
+                          const double *aX,const double *aY, double **aZ,
                           int nRows,int nCols)
 {
     // Clamp coordinates to the rectangular domain
@@ -138,4 +133,11 @@ double InterpolateSurface(const double &x,const double &y,
     // Bilinear interpolation
     return (1.0 - tx) * (1.0 - ty) * z11 + tx * (1.0 - ty) * z21 +
            (1.0 - tx) * (ty      ) * z12 + tx * (ty      ) * z22;
+}
+
+double C2DLookupTable::GetValue(const double& x, const double &y) const
+{
+  if (x==RAV_BLANK_DATA){return RAV_BLANK_DATA;}
+  if (y==RAV_BLANK_DATA){return RAV_BLANK_DATA;}
+  return InterpolateSurface(x,y,_aX,_aY,_aZ,_nRows,_nCols);
 }
