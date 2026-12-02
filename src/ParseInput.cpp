@@ -315,6 +315,7 @@ bool ParseMainInputFile (CModel     *&pModel,
   Options.ave_hydrograph          =true;
   Options.write_reservoir         =false;
   Options.write_reservoirMB       =false;
+  Options.write_reservoirMB_SBID  =DOESNT_EXIST;
   Options.write_basinfile         =false;
   Options.write_basinauto         =false;
   Options.write_interp_wts        =false;
@@ -2109,9 +2110,12 @@ bool ParseMainInputFile (CModel     *&pModel,
       break;
     }
     case(173):  //--------------------------------------------
-    {/*:WriteReservoirMBFile*/
+    {/*:WriteReservoirMBFile [optional SBID]*/
       if(Options.noisy) { cout <<"Write Reservoir Mass Balance File ON"<<endl; }
       Options.write_reservoirMB=true;
+      if (Len>=2){
+        Options.write_reservoirMB_SBID=s_to_ll(s[1]); //only works for .csv, not .nc
+      }
       break;
     }
     case(174):  //--------------------------------------------

@@ -1200,6 +1200,7 @@ struct optStruct
   bool             write_gwflow;      		    ///< true if GWFlow.csv is written
   bool             write_reservoir;           ///< true if ReservoirStages.csv is written
   bool             write_reservoirMB;         ///< true if ReservoirMassBalance.csv is written
+  long long        write_reservoirMB_SBID;    ///< if !=-1, ReservoirMassBalance.csv only includes this specified reservoir
   bool             write_waterlevels;         ///< true if WaterLevels.csv is written
   bool             ave_hydrograph;            ///< true if average flows over timestep are reported in hydrograph output
   bool             write_exhaustiveMB;        ///< true if exhaustive mass balance diagnostics are written

@@ -328,26 +328,29 @@ void CModel::WriteOutputFileHeaders(const optStruct &Options)
       RES_MB<<"time,date,hour";
       RES_MB<<",precip [mm/day]";
       for(p=0;p<_nSubBasins;p++){
-        if((_pSubBasins[p]->IsGauged())  && (_pSubBasins[p]->IsEnabled())  && (_pSubBasins[p]->GetReservoir()!=NULL)) {
+        if ((Options.write_reservoirMB_SBID!=DOESNT_EXIST) && (Options.write_reservoirMB_SBID!=_pSubBasins[p]->GetID())){/*skip*/}
+        else{
+          if((_pSubBasins[p]->IsGauged())  && (_pSubBasins[p]->IsEnabled())  && (_pSubBasins[p]->GetReservoir()!=NULL)) {
 
-          if(_pSubBasins[p]->GetName()==""){ name=to_string(_pSubBasins[p]->GetID())+"="+to_string(_pSubBasins[p]->GetID()); }
-          else                             { name=_pSubBasins[p]->GetName(); }
-          RES_MB<<","   <<name<<" stage [m]";
-          RES_MB<<","   <<name<<" area [m2]";
-          RES_MB<<","   <<name<<" inflow [m3]";
-          RES_MB<<","   <<name<<" outflow [m3]"; //from main outlet
-          for (int i = 0; i < _pSubBasins[p]->GetReservoir()->GetNumControlStructures(); i++) {
-            string name2=_pSubBasins[p]->GetReservoir()->GetControlName(i);
-            RES_MB<<","   <<name<<" ctrl outflow "<<name2<<" [m3]";
-            RES_MB<<","   <<name<<" ctrl regime "<<name2;
+            if(_pSubBasins[p]->GetName()==""){ name=to_string(_pSubBasins[p]->GetID())+"="+to_string(_pSubBasins[p]->GetID()); }
+            else                             { name=_pSubBasins[p]->GetName(); }
+            RES_MB<<","   <<name<<" stage [m]";
+            RES_MB<<","   <<name<<" area [m2]";
+            RES_MB<<","   <<name<<" inflow [m3]";
+            RES_MB<<","   <<name<<" outflow [m3]"; //from main outlet
+            for (int i = 0; i < _pSubBasins[p]->GetReservoir()->GetNumControlStructures(); i++) {
+              string name2=_pSubBasins[p]->GetReservoir()->GetControlName(i);
+              RES_MB<<","   <<name<<" ctrl outflow "<<name2<<" [m3]";
+              RES_MB<<","   <<name<<" ctrl regime "<<name2;
+            }
+            RES_MB<<","   <<name<<" precip [m3]";
+            RES_MB<<","   <<name<<" evap [m3]";
+            RES_MB<<","   <<name<<" seepage [m3]";
+            RES_MB<<","   <<name<<" volume [m3]";
+            RES_MB<<","   <<name<<" losses [m3]";
+            RES_MB<<","   <<name<<" MB error [m3]";
+            RES_MB<<","   <<name<<" constraint";
           }
-          RES_MB<<","   <<name<<" precip [m3]";
-          RES_MB<<","   <<name<<" evap [m3]";
-          RES_MB<<","   <<name<<" seepage [m3]";
-          RES_MB<<","   <<name<<" volume [m3]";
-          RES_MB<<","   <<name<<" losses [m3]";
-          RES_MB<<","   <<name<<" MB error [m3]";
-          RES_MB<<","   <<name<<" constraint";
         }
       }
       RES_MB<<endl;
@@ -1129,32 +1132,35 @@ void CModel::WriteMinorOutput(const optStruct &Options,const time_struct &tt)
         for(int p=0;p<_nSubBasins;p++)
         {
           pSB=_pSubBasins[p];
-          if((pSB->IsGauged()) &&  (pSB->IsEnabled()) && (pSB->GetReservoir()!=NULL))
-          {
-            string constraint_str;
+          if((Options.write_reservoirMB_SBID!=DOESNT_EXIST) && (Options.write_reservoirMB_SBID!=pSB->GetID())) {/*skip*/ }
+          else {
+            if((pSB->IsGauged()) &&  (pSB->IsEnabled()) && (pSB->GetReservoir()!=NULL))
+            {
+              string constraint_str;
 
-            stage         =pSB->GetReservoir()->GetResStage();//m
-            area          =pSB->GetReservoir()->GetSurfaceArea();//m2
-            in            =pSB->GetIntegratedReservoirInflow(Options.timestep);//m3
-            out           =pSB->GetIntegratedOutflow        (Options.timestep);//m3
-            RES_MB<<","<<stage<<","<<area;
-            RES_MB<<","<<in<<","<<out;
-            for (int i = 0; i < pSB->GetReservoir()->GetNumControlStructures(); i++) {
-              double Qc=pSB->GetReservoir()->GetIntegratedControlOutflow(i,Options.timestep);
-              RES_MB<<","<<Qc;//m3
-              RES_MB<<","<<pSB->GetReservoir()->GetRegimeName(i,prev);//evaluated at start of timestep
-              if (pSB->GetReservoir()->GetControlFlowTarget(i)!=pSB->GetDownstreamID()){out+=Qc;}
+              stage         =pSB->GetReservoir()->GetResStage();//m
+              area          =pSB->GetReservoir()->GetSurfaceArea();//m2
+              in            =pSB->GetIntegratedReservoirInflow(Options.timestep);//m3
+              out           =pSB->GetIntegratedOutflow        (Options.timestep);//m3
+              RES_MB<<","<<stage<<","<<area;
+              RES_MB<<","<<in<<","<<out;
+              for (int i = 0; i < pSB->GetReservoir()->GetNumControlStructures(); i++) {
+                double Qc=pSB->GetReservoir()->GetIntegratedControlOutflow(i,Options.timestep);
+                RES_MB<<","<<Qc;//m3
+                RES_MB<<","<<pSB->GetReservoir()->GetRegimeName(i,prev);//evaluated at start of timestep
+                if (pSB->GetReservoir()->GetControlFlowTarget(i)!=pSB->GetDownstreamID()){out+=Qc;} //otherwise, included in GetIntegratedOutflow
+              }
+              stor          =pSB->GetReservoir()->GetStorage             ();//m3
+              oldstor       =pSB->GetReservoir()->GetOldStorage          ();//m3
+              loss          =pSB->GetReservoir()->GetReservoirLosses     (Options.timestep);//m3 = GW+ET+diversions
+              precip        =pSB->GetReservoir()->GetReservoirPrecipGains(Options.timestep);//m3
+              evap          =pSB->GetReservoir()->GetReservoirEvapLosses (Options.timestep);//m3
+              seepage       =pSB->GetReservoir()->GetReservoirGWLosses   (Options.timestep);//m3
+              constraint_str=pSB->GetReservoir()->GetCurrentConstraint   ();
+              if(tt.model_time==0.0){ in=0.0; }
+              RES_MB<<","<<precip<<","<<evap<<","<<seepage;
+              RES_MB<<","<<stor<<","<<loss<<","<<in-out-loss+precip-(stor-oldstor)<<","<<constraint_str;
             }
-            stor          =pSB->GetReservoir()->GetStorage             ();//m3
-            oldstor       =pSB->GetReservoir()->GetOldStorage          ();//m3
-            loss          =pSB->GetReservoir()->GetReservoirLosses     (Options.timestep);//m3 = GW+ET
-            precip        =pSB->GetReservoir()->GetReservoirPrecipGains(Options.timestep);//m3
-            evap          =pSB->GetReservoir()->GetReservoirEvapLosses (Options.timestep);//m3
-            seepage       =pSB->GetReservoir()->GetReservoirGWLosses   (Options.timestep);//m3
-            constraint_str=pSB->GetReservoir()->GetCurrentConstraint   ();
-            if(tt.model_time==0.0){ in=0.0; }
-            RES_MB<<","<<precip<<","<<evap<<","<<seepage;
-            RES_MB<<","<<stor<<","<<loss<<","<<in-out-loss+precip-(stor-oldstor)<<","<<constraint_str;
           }
         }
         RES_MB<<endl;

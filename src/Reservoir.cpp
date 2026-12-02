@@ -1497,6 +1497,7 @@ void  CReservoir::SetInitialFlow(const double &initQ,const double &initQlast,con
   _Qout=GetWeirOutflow(_stage,weir_adj);
   for (int i = 0; i < _nControlStructures; i++) {
     _aQstruct[i]=_pControlStructures[i]->GetOutflow(_stage,_stage,_aQstruct_last[i],tt);
+    _aQstruct_last[i]=_aQstruct[i];
   }
   //}
   //else if(_pDZTR!=NULL) {
@@ -1508,7 +1509,7 @@ void  CReservoir::SetInitialFlow(const double &initQ,const double &initQlast,con
 }
 
 //////////////////////////////////////////////////////////////////
-/// \brief sets flow rates of control structure i
+/// \brief sets flow rates of control structure i (called from .rvc read)
 /// \param i [in] control structure index (assumed between 0...nControlStructures)
 /// \param Q [in] initial flow rate [m3/s]
 /// \param Qlast [in] flow rate [m3/s] at start of time step
@@ -1680,7 +1681,15 @@ double  CReservoir::RouteWater(const double &Qin_old,
     }
   }
 
-  double gamma=V_old+((Qin_old+Qin_new)-_Qout+2.0*precip-ET*A_old-seep_old-(ext_old+ext_new))/2.0*(tstep*SEC_PER_DAY);//[m3]
+  double divert=0;
+  long long downID1=DOESNT_EXIST;
+  if (_pDownSB!=NULL){downID1=_pDownSB->GetID();}
+  for(int i=0; i<_nControlStructures; i++) {
+    if(_pControlStructures[i]->GetTargetBasinID()!=downID1) {
+      divert+=_aQstruct[i]; //adjust main outflow for diversions elsewhere
+    }
+  }
+  double gamma=V_old+((Qin_old+Qin_new)-(_Qout+divert)+2.0*precip-ET*A_old-seep_old-(ext_old+ext_new))/2.0*(tstep*SEC_PER_DAY);//[m3]
   if(gamma<0)
   {//reservoir dried out; no solution available. (f is always >0, so gamma must be as well)
    //only remaining filling action is via seepage, which is likely not enough, and Q_out_new can't be negative
@@ -1885,8 +1894,12 @@ double  CReservoir::RouteWater(const double &Qin_old,
     res_outflow=outflow_nat;
     stage_new  =stage_nat;
   }
-  // ======================================================================================
 
+  //special correction : exceeded capacity curve \todo[funct]
+  //---------------------------------------------------------------------------------------
+
+  // ======================================================================================
+  // NOTE: res_outflow is outflow from all control structures that release downstream, including primary outlet
   double total_outflow=res_outflow;
   long long downID=DOESNT_EXIST;
   if (_pDownSB!=NULL){downID=_pDownSB->GetID();}

@@ -92,7 +92,7 @@ class CControlStructure
 private:/*-------------------------------------------------------*/
   string           _name;                ///< structure name
   long long        _SBID;                ///< subbasin ID
-  long long        _target_SBID;         ///< outflow directed to this subbasin ID
+  long long        _target_SBID;         ///< outflow directed to this subbasin ID (defaults to downstream basin)
   double           _dRefElev;            ///< downstream reference elevation [m] (used in some structures for backwater, limiting flow, etc.)
 
   int              _nRegimes;            ///< number of flow regimes
