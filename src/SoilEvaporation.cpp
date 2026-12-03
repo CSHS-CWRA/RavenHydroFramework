@@ -674,8 +674,8 @@ void CmvSoilEvap::GetRatesOfChange (const double      *state_vars,
     double adimc_stor=state_vars[pModel->GetStateVarIndex(SOIL,5)]/Adimp;
     if(Adimp==0) { adimc_stor=0; }
 
-    e1 = min(PET * (uzt_stor/uzt_stor_max),uzt_stor);
-    red = PET - e1;
+    e1 = min(PET*Options.timestep * (uzt_stor/uzt_stor_max),uzt_stor);
+    red = PET*Options.timestep - e1;
     uzt_stor -= e1;
     rates[0]=e1*Aperv/Options.timestep; //UZT SOIL[0]->ATMOSPHERE
 
@@ -714,7 +714,7 @@ void CmvSoilEvap::GetRatesOfChange (const double      *state_vars,
     adimc_stor -= e5;
     rates[5]=e5*Adimp/Options.timestep;     //ADIMC (SOIL[5])->ATMOS
 
-    PETused=(e1+e2+e3)*Aperv+e5*Adimp;
+    PETused=((e1+e2+e3)*Aperv+e5*Adimp)/Options.timestep;
   }
   //------------------------------------------------------------
   else if(type==SOILEVAP_AWBM)

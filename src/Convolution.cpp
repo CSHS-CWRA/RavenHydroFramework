@@ -137,6 +137,10 @@ void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optS
   double sum=0;;
 
   max_time=min(MAX_CONVOL_STORES*tstep,max_time); //must truncate
+  if (MAX_CONVOL_STORES*tstep<max_time){
+    string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep) +" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently +to_string(MAX_CONVOL_STORES)+ time steps.";
+    WriteWarning(warn.c_str(),Options.noisy);
+  }
   N =(int)(ceil(max_time/tstep));
   if (N==0){N=1;}
   NN=N;

@@ -502,7 +502,7 @@ void CmvInfiltration::GetRatesOfChange (const double              *state_vars,
     double sat=stor/x1;
     tmp=tanh(ponded_water/x1);
     infil=x1*(1.0-(sat*sat))*tmp/(1.0+sat*tmp);
-    infil=(1.0-Fimp)*infil; //correct for impermeable surfaces and ice
+    infil=(1.0-Fimp)*infil/Options.timestep; //correct for impermeable surfaces and ice
     rates[0]=infil;
     rates[1]=rainthru-infil;
   }
