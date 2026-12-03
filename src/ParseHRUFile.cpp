@@ -2022,7 +2022,8 @@ CReservoir *ReservoirParse(CParser *p,string name,const CModel *pModel,long long
             else{WriteWarning("unrecognized comparison string in :Condition command",Options.noisy);}
 
             C->compare_val1=s_to_d(s[3]);
-            if ((C->compare_typ==COMPARE_BETWEEN) && (Len>5)) {C->compare_val2=s_to_d(s[4]);}
+            C->compare_val2=0.0;
+            if ((C->compare_typ==COMPARE_BETWEEN) && (Len>=5)) {C->compare_val2=s_to_d(s[4]);}
 
             pRegime->AddRegimeConstraint(C);
           }

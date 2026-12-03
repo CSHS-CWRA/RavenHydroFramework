@@ -2918,7 +2918,6 @@ void  CModel::WriteNetcdfMinorOutput ( const optStruct   &Options,
   //====================================================================
   if(Options.write_reservoirMB)
   {
-
     int    this_id;
 
     // (a) count how many values need to be written
