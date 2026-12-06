@@ -35,6 +35,8 @@ private:/*------------------------------------------------------*/
   static bool       _smartmode;   ///< True if smart algorithm is used to reduce stores
   static int        _nStores;
 
+  mutable bool      _truncWarned; ///< true once the truncation warning has been written (written once per process)
+
   convolution_type  _type;        ///< Model of convolution selected
 
   int               _iTarget;     ///< state variable index of outflow target

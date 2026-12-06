@@ -33,6 +33,7 @@ CmvConvolution::CmvConvolution(convolution_type type,
 {
   _type = type;
   _iTarget = to_index;
+  _truncWarned=false;
 
   _nStores=MAX_CONVOL_STORES;
   int N=_nStores; //shorthand
@@ -139,17 +140,18 @@ void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optS
 
   //size unit hydrograph array
   if (!_smartmode){
-    if (MAX_CONVOL_STORES*tstep<max_time){
+    if ((!_truncWarned) && (MAX_CONVOL_STORES*tstep<max_time)){
       string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep) +" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently +to_string(MAX_CONVOL_STORES)+ time steps.";
       WriteWarning(warn.c_str(),Options.noisy);
+      _truncWarned=true;
     }
     max_time=min(MAX_CONVOL_STORES*tstep,max_time); //must truncate
   }
   else {
-
-    if(BIGGEST_UH*tstep<max_time) {
+    if ((!_truncWarned) && (BIGGEST_UH*tstep<max_time)) {
       string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep) +" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently +to_string(BIGGEST_UH)+ time steps.";
       WriteWarning(warn.c_str(),Options.noisy);
+      _truncWarned=true;
     }
     max_time=min(BIGGEST_UH*tstep,max_time); //must truncate
   }
