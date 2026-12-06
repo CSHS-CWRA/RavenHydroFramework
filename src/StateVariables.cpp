@@ -188,6 +188,7 @@ string CStateVariable::GetStateVarLongName(const sv_type typ, const int layerind
 
   case(CONVOLUTION):        {name="Convolution Storage";        break;}
   case(CONV_STOR):          {name="Convolution Substorage";     break;}
+  case(CONV_INCREM):        {name="Convolution Increment";      break;}
 
   case(AET):                {name="Actual Evapotranspiration";  break;}
   case(RUNOFF):             {name="Runoff";                     break;}
@@ -209,7 +210,7 @@ string CStateVariable::GetStateVarLongName(const sv_type typ, const int layerind
   }
   }
   if ((typ==SOIL) || (typ==SOIL_TEMP) ||
-      (typ==CONVOLUTION) || (typ==CONV_STOR) || (typ==LATERAL_EXCHANGE))
+      (typ==CONVOLUTION) || (typ==CONV_STOR) || (typ==CONV_INCREM) || (typ==LATERAL_EXCHANGE))
   {
     name=name+"["+to_string(layerindex)+"]";
   }
@@ -306,6 +307,7 @@ string CStateVariable::GetStateVarUnits(const sv_type typ)
 
   case(CONVOLUTION):      {units="mm";   break;}
   case(CONV_STOR):        {units="mm";   break;}
+  case(CONV_INCREM):      {units="-";    break;}
 
   case(AET):              {units="mm";   break;}
   case(RUNOFF):           {units="mm";   break;}
@@ -401,6 +403,7 @@ sv_type CStateVariable::StringToSVType(const string s, int &layer_index,bool str
   else if (!tmp.compare("CUM_INFIL"       )){typ=CUM_INFIL;}
   else if (!tmp.compare("CONVOLUTION"     )){typ=CONVOLUTION;}
   else if (!tmp.compare("CONV_STOR"       )){typ=CONV_STOR;}
+  else if (!tmp.compare("CONV_INCREM"     )){typ=CONV_INCREM;}
   else if (!tmp.compare("GA_MOISTURE_INIT")){typ=GA_MOISTURE_INIT;}
   else if (!tmp.compare("LATERAL_EXCHANGE")){typ=LATERAL_EXCHANGE;}
   else if (!tmp.compare("SOIL_TEMP"       )){typ=SOIL_TEMP;}
@@ -507,6 +510,7 @@ string CStateVariable::SVTypeToString(const sv_type typ, const int layerindex)
     //Convolution Variables
     case(CONVOLUTION):        {name="CONVOLUTION";              break;}
     case(CONV_STOR):          {name="CONV_STOR";                break;}
+    case(CONV_INCREM):        {name="CONV_INCREM";              break;}
 
     //Lateral exchange
     case(LATERAL_EXCHANGE):   {name="LATERAL_EXCHANGE";         break;}
@@ -558,7 +562,7 @@ string CStateVariable::SVTypeToString(const sv_type typ, const int layerindex)
   }
   //always multilayer variables
   if ((typ==SOIL) || (typ==SOIL_TEMP)   ||
-      (typ==CONVOLUTION) || (typ==CONV_STOR) || (typ==LATERAL_EXCHANGE))
+      (typ==CONVOLUTION) || (typ==CONV_STOR) || (typ==CONV_INCREM) || (typ==LATERAL_EXCHANGE))
   {
     name=name+"["+to_string(layerindex)+"]";
   }
