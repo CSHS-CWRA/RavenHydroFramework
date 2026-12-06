@@ -826,53 +826,50 @@ bool ParseInitialConditionsFile(CModel *&pModel, const optStruct &Options)
         }
         else if(!strcmp(s[0],":Mout"))
         {
-          if(Len>2) {
+          if (Len>2){
             int nsegs=s_to_i(s[1]);
-            if(Len>=nsegs+3) {
-              double *aMout=new double[nsegs+1];
-              for(int i=0;i<=nsegs;i++) {
-                aMout[i]=s_to_d(s[i+2]);
-              }
-              pConstit->SetMoutArray(p,nsegs,aMout,aMout[nsegs]);
-              delete[] aMout;
-            }
-            else {
-              WriteWarning("ParseInitialConditionsFile: incorrect number of terms in :Mout initial conditions item",Options.noisy);
-            }
+            double *aMout=new double[nsegs+1];
+            int i=2;
+            int j=0;
+            do {
+              aMout[j]=s_to_d(s[i]);
+              i++; j++;
+              if ((i==Len) && (j<=nsegs)){end_of_file=pp->Tokenize(s,Len); i=0;}
+            } while ((j<=nsegs) && (!end_of_file));
+            pConstit->SetMoutArray(p,nsegs,aMout,aMout[nsegs]);
+            delete [] aMout;
           }
         }
         else if(!strcmp(s[0],":Mlat"))
         {
-          if(Len>2) {
+          if (Len>2){
             int histsize=s_to_i(s[1]);
-            if(Len>=histsize+3) {
-              double *aMlat=new double[histsize+1];
-              for(int i=0;i<=histsize;i++) {
-                aMlat[i]=s_to_d(s[i+2]);
-              }
-              pConstit->SetMlatHist(p,histsize,aMlat,aMlat[histsize]);
-              delete[] aMlat;
-            }
-            else {
-              WriteWarning("ParseInitialConditionsFile: incorrect number of terms in :Mlat initial conditions item",Options.noisy);
-            }
+            double *aMlat=new double[histsize+1];
+            int i=2;
+            int j=0;
+            do {
+              aMlat[j]=s_to_d(s[i]);
+              i++; j++;
+              if ((i==Len) && (j<=histsize)){end_of_file=pp->Tokenize(s,Len); i=0;}
+            } while ((j<=histsize) && (!end_of_file));
+            pConstit->SetMlatHist(p,histsize,aMlat,aMlat[histsize]);
+            delete [] aMlat;
           }
         }
         else if(!strcmp(s[0],":Min"))
         {
-          if(Len>2) {
+          if (Len>2){
             int histsize=s_to_i(s[1]);
-            if(Len>=histsize+2) {
-              double *aMin=new double[histsize];
-              for(int i=0;i<histsize;i++) {
-                aMin[i]=s_to_d(s[i+2]);
-              }
-              pConstit->SetMinHist(p,histsize,aMin);
-              delete[] aMin;
-            }
-            else {
-              WriteWarning("ParseInitialConditionsFile: incorrect number of terms in :Min initial conditions item",Options.noisy);
-            }
+            double *aMin=new double[histsize];
+            int i=2;
+            int j=0;
+            do {
+              aMin[j]=s_to_d(s[i]);
+              i++; j++;
+              if ((i==Len) && (j<histsize)){end_of_file=pp->Tokenize(s,Len); i=0;}
+            } while ((j<histsize) && (!end_of_file));
+            pConstit->SetMinHist(p,histsize,aMin);
+            delete [] aMin;
           }
         }
         else if(!strcmp(s[0],":ResMass"))

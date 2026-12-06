@@ -1,6 +1,6 @@
 /*----------------------------------------------------------------
   Raven Library Source Code
-  Copyright (c) 2008-2023 the Raven Development Team
+  Copyright (c) 2008-2026 the Raven Development Team
   ----------------------------------------------------------------
   class definitions:
   CmvConvolution
@@ -13,6 +13,7 @@
 #include "HydroProcessABC.h"
 
 const int MAX_CONVOL_STORES=50;
+const int BIGGEST_UH=1200; //50 days at 24 hrs
 
 ///////////////////////////////////////////////////////////////////
 /// \brief Methods for modelling a convolution
@@ -32,7 +33,7 @@ class CmvConvolution: public CHydroProcessABC
 {
 private:/*------------------------------------------------------*/
   static bool       _smartmode;   ///< True if smart algorithm is used to reduce stores
-  static int        _nStores;     ///< Number of convolution stores used in smart mode
+  static int        _nStores;
 
   convolution_type  _type;        ///< Model of convolution selected
 
@@ -40,7 +41,7 @@ private:/*------------------------------------------------------*/
 
   double LocalCumulDist(const double &t, const CHydroUnit *pHRU) const;
 
-  void GenerateUnitHydrograph(const CHydroUnit *pHRU, const optStruct &Options, double *aUnitHydro, int *aIntervals, int &N) const;
+  void GenerateUnitHydrograph(const CHydroUnit *pHRU, const optStruct &Options, double *aUnitHydro, int &interval, int &N) const;
 
 public:/*-------------------------------------------------------*/
   //Constructors/destructors:

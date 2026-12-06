@@ -55,8 +55,30 @@ void CModel::InitializeDataAssimilation(const optStruct &Options)
     if(count==0) {
       WriteWarning("InitializeDataAssimlation: :AssimilateStreamflow command was used in .rvi file, but no observations were enabled for assimilation using :AssimilateStreamflow command in .rvt file",Options.noisy);
     }
-  }
 
+    //check for duplicate discharge observations
+    bool ObsExists;
+    for(int p=_nSubBasins-1; p>=0; p--)//downstream to upstream
+    {
+      ObsExists=false;
+      if(_pSubBasins[p]->UseInFlowAssimilation())
+      {
+        for(int i=0; i<_nObservedTS; i++) //determine whether flow observation is available
+        {
+          if(IsContinuousFlowObs2(_pObservedTS[i],_pSubBasins[p]->GetID()))//flow observation is available and linked to this subbasin
+          {
+            if(ObsExists) {
+              long long SBID=_pSubBasins[p]->GetID();
+              string warn="CModel::InitializeDataAssimilation: duplicate observations provided in subbasin "+to_string(SBID)+" used in assimilation. Only the first time series declared in .rvt will be used.";
+              WriteWarning(warn.c_str(),Options.noisy);
+              break;
+            }
+            ObsExists=true;
+          }
+        }
+      }
+    }
+  }
 }
 /////////////////////////////////////////////////////////////////
 /// \brief Overrides flows with observations at gauges and propagates adjustments upstream of gauges
@@ -153,14 +175,9 @@ void CModel::PrepareAssimilation(const optStruct &Options,const time_struct &tt)
     {
       for(int i=0; i<_nObservedTS; i++) //determine whether flow observation is available
       {
-        if (ObsExists){
-          long long SBID=_pSubBasins[p]->GetID();
-          string warn="CModel::PrepareAssimilation: duplicate observations provided in subbasin "+to_string(SBID)+" used in assimilation. Only the first time series declared in .rvt will be used.";
-          WriteWarning(warn.c_str(),Options.noisy);
-          break;
-        }
         if(IsContinuousFlowObs2(_pObservedTS[i],_pSubBasins[p]->GetID()))//flow observation is available and linked to this subbasin
         {
+
           Qobs  = _pObservedTS[i]->GetSampledValue(nn);   //mean timestep flow
           Qobs2 = _pObservedTS[i]->GetSampledValue(nn+1); //mean timestep flow
 

@@ -1819,9 +1819,10 @@ void CConstituentModel::WriteMajorOutput(ofstream &RVC) const
     int nSegs    =_pModel->GetSubBasin(p)->GetNumSegments();
     RVC<<"    :ChannelMass, "<<_channel_storage[p]<<endl;
     RVC<<"    :RivuletMass, "<<_rivulet_storage[p]<<endl;
-    RVC<<"    :Mout,"<<nSegs;    for(int i=0;i<nSegs;    i++) { RVC<<","<<_aMout    [p][i]; }RVC<<","<<_aMout_last[p]<<endl;
-    RVC<<"    :Mlat,"<<_nMlatHist[p];for(int i=0;i<_nMlatHist[p];i++) { RVC<<","<<_aMlatHist[p][i]; }RVC<<","<<_aMlat_last[p]<<endl;
-    RVC<<"    :Min ,"<<_nMinHist[p]; for(int i=0;i<_nMinHist[p]; i++) { RVC<<","<<_aMinHist [p][i]; }RVC<<endl;
+    RVC<<"    :Mout,"<<nSegs;        for(int i=0;i<nSegs;        i++) { RVC<<","<<_aMout    [p][i]; if (i%200==199){RVC<<endl<<"    ";}}RVC<<","<<_aMout_last[p]<<endl;
+    RVC<<"    :Mlat,"<<_nMlatHist[p];for(int i=0;i<_nMlatHist[p];i++) { RVC<<","<<_aMlatHist[p][i]; if (i%200==199){RVC<<endl<<"    ";}}RVC<<","<<_aMlat_last[p]<<endl;
+    RVC<<"    :Min ,"<<_nMinHist[p]; for(int i=0;i<_nMinHist[p]; i++) { RVC<<","<<_aMinHist [p][i]; if (i%200==199){RVC<<endl<<"    ";}}RVC<<endl;
+
     if(_pModel->GetSubBasin(p)->GetReservoir()!=NULL) {
       RVC<<"    :ResMassOut, "<<_aMout_res[p]<<","<<_aMout_res_last[p]<<endl;
       RVC<<"    :ResMass, "   <<_aMres    [p]<<","<<_aMres_last    [p]<<endl;

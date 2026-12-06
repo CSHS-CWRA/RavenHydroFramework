@@ -1104,7 +1104,7 @@ bool ParseHRUPropsFile(CModel *&pModel, const optStruct &Options, bool terrain_r
     }
     case(20):  //----------------------------------------------
     { /*
-      :GaugedSubBasinGroup {SubBasinGroup}
+      :GaugedSubBasinGroup {SubBasinGroupName}
       e.g.,
       :GaugedSubBasinGroup KeyGauges
 
