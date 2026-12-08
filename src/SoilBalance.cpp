@@ -207,10 +207,12 @@ void   CmvSoilBalance::GetRatesOfChange(const double      *state_vars,
 
     for(int n=0;n<N;n++)
     {
+      double pinc_n=pinc;
+
       //- compute direct runoff (from Adimp area) ----------------------------
       double Frunoff = pow(max(adimc_stor - uzt_stor,0.0) / lzt_stor_max,2);
 
-      rates[0]+=pinc * Adimp * Frunoff /Options.timestep;  //PONDED->SURFACE_WATER
+      rates[0]+=pinc_n * Adimp * Frunoff /Options.timestep;  //PONDED->SURFACE_WATER
 
       //- compute baseflow ---------------------------------------------------
       double bfp = dlzp* lzfp_stor;
@@ -224,7 +226,7 @@ void   CmvSoilBalance::GetRatesOfChange(const double      *state_vars,
       rates[6]+=bfs*Aperv*(1.0-cc_frac)/Options.timestep;  //LZFS->GW
 
       // if ufz_stor is dry then skip
-      if((pinc + uzf_stor) > 0.01)
+      if((pinc_n + uzf_stor) > 0.01)
       {
         //- compute percolation -----------------------------------------------
         double defr; //the lower zone moisture deficiency ratio
@@ -288,8 +290,8 @@ void   CmvSoilBalance::GetRatesOfChange(const double      *state_vars,
         rates[10]+=delta*Aperv/Options.timestep; //UZF->SURFACE_WATER
 
         //- compute overflow from full UZF--------------------------------------
-        double overflow=max(pinc-(uzf_stor_max-uzf_stor),0.0);
-        pinc-=overflow;
+        double overflow=max(pinc_n-(uzf_stor_max-uzf_stor),0.0);
+        pinc_n-=overflow;
         rates[0]+=overflow*Aperv                /Options.timestep; //PONDED_WATER->SURFACE_WATER
         rates[0]+=overflow*Adimp*(1.0 - Frunoff)/Options.timestep; //PONDED_WATER->SURFACE_WATER
 
@@ -297,12 +299,12 @@ void   CmvSoilBalance::GetRatesOfChange(const double      *state_vars,
         // overflow * Frunoff = amount of surface runoff which comes from that portion of Adimp which is not currently generating direct runoff.
       }
 
-      uzf_stor   += pinc;  //any uninfiltrated water that didnt overflow
-      rates[11]  += pinc*Aperv/Options.timestep; // PONDED->UZF
+      uzf_stor   += pinc_n;  //any uninfiltrated water that didnt overflow
+      rates[11]  += pinc_n*Aperv/Options.timestep; // PONDED->UZF
 
       //JRC: NOT SURE THIS IS WHOLLY CONSISTENT WITH SUM_OVERFLOW CALCULATION ABOVE
       //shouldn't there be something else for water if adimc_stor is full and overflowing?? (not a huge problem - this will stay as ponded water)
-      double to_adimc=min(pinc* (1.0 - Frunoff),max(adimc_stor_max-adimc_stor,0.0));
+      double to_adimc=min(pinc_n* (1.0 - Frunoff),max(adimc_stor_max-adimc_stor,0.0));
       adimc_stor += to_adimc;
       rates[2]   += to_adimc*Adimp/Options.timestep; // PONDED->ADIMC
 
