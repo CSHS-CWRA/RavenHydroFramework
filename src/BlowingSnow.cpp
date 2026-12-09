@@ -19,7 +19,7 @@ CmvBlowingSnow::CmvBlowingSnow(snowblower_type sub_type, CModel *pModel)
 
   int iSWE          =pModel->GetStateVarIndex(SNOW);
   int iSnowDrift    =pModel->GetStateVarIndex(SNOW_DRIFT);// snow that is blowing
-  int iSnowAvail    =pModel->GetStateVarIndex(SNOW_AVAIL);// snow that can blow 
+  int iSnowAvail    =pModel->GetStateVarIndex(SNOW_AVAIL);// snow that can blow
 
   CHydroProcessABC::DynamicSpecifyConnections(2);//nConnections=2
 
@@ -41,11 +41,11 @@ void CmvBlowingSnow::Initialize()
 
   //QA/QC /todo
   // shouldnt work if multilayer snow model
-  // doesnt adjust snow depths or temperatures 
+  // doesnt adjust snow depths or temperatures
 
   int iDrift    =pModel->GetStateVarIndex(SNOW_DRIFT);  // snow that is blowing
   int iSWE      =pModel->GetStateVarIndex(SNOW);
-  int iSnowAvail=pModel->GetStateVarIndex(SNOW_AVAIL);  // snow that can blow 
+  int iSnowAvail=pModel->GetStateVarIndex(SNOW_AVAIL);  // snow that can blow
 
   //sift through all HRUs, determine total number of lateral connections
   //--------------------------------------------------
@@ -152,7 +152,7 @@ void CmvBlowingSnow::GetRatesOfChange(const double              *state_vars,
   double snow_avail=state_vars[iSnowAvail];// [mm]
   double snow_liq  =state_vars[iSnowLiq];
 
-  snow_avail=max(snow_avail,0.0); //shouldnt be needed 
+  snow_avail=max(snow_avail,0.0); //shouldnt be needed
   SWE=max(SWE,0.0);
 
   //Get forcings
@@ -171,13 +171,13 @@ u=8.0;
   snow_avail-=snow_avail*(1.0-exp(-age_rate *snow_avail*Options.timestep))/Options.timestep; //aging (linear analytic formulation)
   snow_avail-=snow_avail*(1.0-exp(-comp_rate*snow_avail*Options.timestep))/Options.timestep; //compression (linear analytic formulation)
   snow_avail+=snowfall*Options.timestep;            //all recent snow is available
- 
+
   if (snow_liq>0.5){snow_avail=0;} //ripe snow can't blow
   snow_avail=min(snow_avail,SWE);
-  
+
   const double u_min=5;  //no blowing snow when wind speed below 5 m/s (perhaps this threshold should be lowered because this is mean daily speed)
   const double u_max=11; //threshold for blizzard warning
-  SWE-=snow_avail*pow(min(max((u-u_min)/(u_max-u_min),0.0),1.0),2); 
+  SWE-=snow_avail*pow(min(max((u-u_min)/(u_max-u_min),0.0),1.0),2);
 
   rates[0]=(snow_avail-state_vars[iSnowAvail])/Options.timestep; //SNOW_AVAIL->SNOW_AVAIL
   rates[1]=-(SWE       -state_vars[iSWE      ]-SWE)/Options.timestep; //SNOW->SNOW_DRIFT
@@ -212,7 +212,7 @@ void CmvBlowingSnow::GetLateralExchange(const double * const     *state_vars, //
                                         const time_struct        &tt,
                                               double             *exchange_rates) const
 {
- 
+
   int nHRUs     =_pModel->GetNumHRUs();
   int nSubBasins=_pModel->GetNumSubBasins();
 
@@ -247,7 +247,7 @@ void CmvBlowingSnow::GetLateralExchange(const double * const     *state_vars, //
       snowDepth=pHRUs[k]->GetSnowDepth();
       veg_ht   =pHRUs[k]->GetVegVarProps()->height*MM_PER_METER;
 
-      //weights proportional to vegetation height above snow 
+      //weights proportional to vegetation height above snow
       weight[nn]=pow(min(max((veg_ht-snowDepth)/max_ht,0.0),1.0),wt_exponent)*pHRUs[k]->GetArea();
 //weight[nn]=pHRUs[k]->GetArea();
       sum+=weight[nn];
@@ -265,9 +265,9 @@ g_debug_vars[pBasin->GetNumHRUs()]=sum;
 }
     int q_self;
     double sum_fall;
-    double eff=1.0; //weighting - if eff=0.0, all drift falls back to source, if eff=1.0, vegetation controls 
+    double eff=1.0; //weighting - if eff=0.0, all drift falls back to source, if eff=1.0, vegetation controls
                     //eff should be proportional to 1/subbasin area (related to fetch?)
-                    //NOTE: SHOULD ADD 0-1 EFFICIENCY TERM HERE INVERSELY SCALED TO SUBBASIN AREA - makes weights more even. 
+                    //NOTE: SHOULD ADD 0-1 EFFICIENCY TERM HERE INVERSELY SCALED TO SUBBASIN AREA - makes weights more even.
                     //FOR REALLY LARGE BASIN, TRANSFER IS NEGLIGIBLE AND WEIGHTS RETURN TO SIMPLY AREA SCALING
 
     if ((sum!=0) && (eff!=0.0))//no preferential blown snow - everything buried
@@ -283,9 +283,9 @@ g_debug_vars[pBasin->GetNumHRUs()]=sum;
           if (nnn==nn){q_self=q;}
           kk=pBasin->GetHRU(nnn)->GetGlobalIndex();
           Afrom =pHRUs[kk]->GetArea();
-          exchange_rates[q]=eff*(state_vars[kk][iDrift]/Options.timestep)*Afrom*frac_to_k; //rate of loss from kk Drift to k SWE, mm-km2/d 
+          exchange_rates[q]=eff*(state_vars[kk][iDrift]/Options.timestep)*Afrom*frac_to_k; //rate of loss from kk Drift to k SWE, mm-km2/d
           sum_fall+=exchange_rates[q]/eff;
-          exchange_rates[nLatConn+q]=eff*exchange_rates[q]; //changing available snow - decreases in source, increases in sink by drift amount, mm-km2/d 
+          exchange_rates[nLatConn+q]=eff*exchange_rates[q]; //changing available snow - decreases in source, increases in sink by drift amount, mm-km2/d
           q++;
         }
         exchange_rates[q_self]+=(1.0-eff)*sum_fall; //snow drift falls on source
@@ -300,7 +300,7 @@ g_debug_vars[pBasin->GetNumHRUs()]=sum;
           if (nn==nnn){
             kk=pBasin->GetHRU(nnn)->GetGlobalIndex();
             Afrom =pHRUs[kk]->GetArea();
-            exchange_rates[q]=state_vars[kk][iDrift]/Options.timestep*Afrom*1.0; //from k Drift to k SWE, mm-m2/d 
+            exchange_rates[q]=state_vars[kk][iDrift]/Options.timestep*Afrom*1.0; //from k Drift to k SWE, mm-m2/d
             exchange_rates[nLatConn+q]=0.0;
           }
           else{

@@ -220,7 +220,7 @@ void CmvConvolution::GetParticipatingStateVarList(convolution_type absttype, sv_
   nSV = 0;
   for (int i=0;i<_nStores;i++)
   {
-    aSV [nSV]=CONV_STOR; 
+    aSV [nSV]=CONV_STOR;
     aLev[nSV]=(conv_index*_nStores)+i;
     nSV++;
   }
@@ -275,7 +275,7 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
   //outflow from convolution storage
   double orig_storage_i;
   double sumrem;
-  if (!_smartmode){ //potentially truncated - one store for each time step  
+  if (!_smartmode){ //potentially truncated - one store for each time step
     //usually, we just would do Q=sum UH(n)*R(t-n), but we store depleted R (actual storage) rather than original inputs
     sumrem=1.0;
     for (i=0; i<N; i++)
@@ -315,8 +315,8 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
     {
       if (sumrem<REAL_SMALL){orig_storage_i=0.0;}
       else                  {orig_storage_i=S[i]/sumrem;}
- 
-      //figure out index of store 
+
+      //figure out index of store
       if (n<nshift){
         for (int nn=0;nn<nshift;nn++){
           rates[i+1]+=aUnitHydro[n]*orig_storage_i/tstep; //water released to target store from internal store

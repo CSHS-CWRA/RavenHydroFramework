@@ -102,7 +102,7 @@ private:/*-------------------------------------------------------*/
   double        _DAadjust;            //< outflow adjustment - used for reporting overriden flows [m3/s]
   double        _DAadjust_last;       //< outflow adjustment [m3/s] from previous time step
 
-  bool          _naturalize;         //< remove impact of reservoir by estimating naturalized outflow from observed stage and outflow 
+  bool          _naturalize;         //< remove impact of reservoir by estimating naturalized outflow from observed stage and outflow
 
   int           _dry_timesteps;      //< number of time steps this reservoir dried out  during simulation
 
