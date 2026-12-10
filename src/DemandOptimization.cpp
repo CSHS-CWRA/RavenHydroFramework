@@ -1886,8 +1886,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
         // First constraint equation (mass balance):
         // -----------------------------------------------------------------------
         // dV/dh*(hnew-hold)/dt=(Qin-Qout-ET*A+P*A-sum demands-seep)
-        //  A/dt * h -1.0 * Qin + 1.0 * Qout + 1.0*{demands} = P*A-ET*A-seep +A/dt* hold
-        //  A/dt * dh -1.0 * Qin + 1.0 * Qout + 1.0*{demands} = P*A-ET*A-seep  //TMP DEBUG - DSTAGE
+        //  A/dt * (dh^+-dh^-) - 0.5 * Qin^{n+1} + 0.5 * Qout^{n+1} + 1.0*{demands} = P*A-ET*A-seep+0.5*Qin^n-0.5*Qout^n  
         //  h-dh=hold
         //  must fix area at A^n-1 and stage used for flows at h^n-1
         //------------------------------------------------------------------------
@@ -1916,11 +1915,11 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
         row_val[i]=+0.5;
         i++;
 
-        col_ind[i]=GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]);
+        col_ind[i]=GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]);//dh^+
         row_val[i]=Adt;
         i++;
 
-        col_ind[i]=GetDVColumnInd(DV_DSTAGE2 ,_aResIndices[p]);
+        col_ind[i]=GetDVColumnInd(DV_DSTAGE2 ,_aResIndices[p]);//dh^-
         row_val[i]=-Adt;
         i++;
 

@@ -30,6 +30,7 @@ CTimeSeries::CTimeSeries(string Name, long long loc_ID, double one_value)
   _sub_daily=false;
   _t_corr   =0.0;
   _pulse    =true;
+  _lookahead=0.0;
 }
 
 ///////////////////////////////////////////////////////////////////
@@ -50,7 +51,8 @@ CTimeSeries::CTimeSeries(string     Name,
                          double     data_interval,
                          double    *aValues,
                          const int  NumPulses,
-                         const bool is_pulse_type)
+                         const bool is_pulse_type,
+                         double     lookahead)
   :CTimeSeriesABC(TS_REGULAR,Name,loc_ID,filename)
 {
   _start_day =strt_day;
@@ -74,6 +76,7 @@ CTimeSeries::CTimeSeries(string     Name,
   }
   _sub_daily=(_interval<(1.0-TIME_CORRECTION));//to account for potential roundoff error
   _t_corr=0.0;
+  _lookahead=lookahead;
 }
 
 ///////////////////////////////////////////////////////////////////
@@ -111,6 +114,7 @@ CTimeSeries::CTimeSeries(string     Name,
 
   _sub_daily=(_interval<(1.0-TIME_CORRECTION));//to account for potential roundoff error
   _t_corr=0.0;
+  _lookahead=0.0;
 }
 
 ///////////////////////////////////////////////////////////////////
@@ -135,6 +139,7 @@ CTimeSeries::CTimeSeries(string Name,
   }
   _sub_daily=t._sub_daily;
   _t_corr   =0.0;
+  _lookahead=t.GetLookahead();
 }
 ///////////////////////////////////////////////////////////////////
 /// \brief Implementation of the destructor
@@ -202,6 +207,11 @@ double CTimeSeries::GetValue(const int n)const{return _aVal[n];}
 bool CTimeSeries::IsPulseType()  const{return _pulse;}
 
 ///////////////////////////////////////////////////////////////////
+/// \brief Returns lookahead duration
+//
+double CTimeSeries::GetLookahead()  const{return _lookahead;}
+
+///////////////////////////////////////////////////////////////////
 /// \brief Enables queries of time series values using model time
 /// \details Calculates _t_corr, correction to global model time, checks for overlap with model duration, resamples to model time step/day
 /// \remark t=0 corresponds to first day with recorded values at that gauge
@@ -258,14 +268,14 @@ void CTimeSeries::Initialize( const double model_start_day,   //julian day
   // Resample time series
   //------------------------------------------------------------------------------
   if (is_observation){Resample(timestep, model_duration+timestep);} //extra timestep needed for last observation of continuous hydrograph
-  else               {Resample(timestep, model_duration);}
+  else               {Resample(timestep, model_duration+_lookahead);}
 }
 
 //////////////////////////////////////////////////////////////////
 /// \brief Resamples time series to regular intervals of 1 timestep (tstep) over model duration, starting with timestep 0 from 0..dt
 ///
 /// \param &tstep [in] Model timestep (in days)
-/// \param &model_duration [in] Model simulation duration (in days)
+/// \param &model_duration [in] Model simulation duration + lookahead (in days)
 //
 void CTimeSeries::Resample(const double &tstep,          //days
                            const double &model_duration)//days
@@ -571,6 +581,7 @@ CTimeSeries  *CTimeSeries::Sum(CTimeSeries *pTS1, CTimeSeries *pTS2, string name
 /// \param name [in] name of time series
 /// \param loc_ID [in] location ID if time series is linked to HRU (HRUID) or SubBasin (SBID), DOESNT_EXIST otherwise
 /// \param gauge_name [in] gauge name if time series is linked to gauge, "none" otherwise
+/// \param lookahead [in] amount of time to add to end of time series for AnnualPattern, etc.
 /// \param Options [in] options structure
 /// \param shift_to_per_ending [in] true if dataset should be shifted to period ending format
 ///
@@ -618,7 +629,7 @@ CTimeSeries  *CTimeSeries::Sum(CTimeSeries *pTS1, CTimeSeries *pTS2, string name
 //    :LinearTransform 1.0 0.0
 // :EndReadFromNetCDF
 //
-CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long long loc_ID, string gauge_name,const optStruct &Options, bool shift_to_per_ending)
+CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long long loc_ID, string gauge_name, const optStruct &Options, bool shift_to_per_ending,const double lookahead)
 {
 
   char   *s[MAXINPUTITEMS];
@@ -804,7 +815,7 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
     }
 
     double* aVal;
-    int nVals=int(Options.duration)+1;
+    int nVals=int(Options.duration+lookahead)+1;
     aVal =new double[nVals];
     time_struct tt;
 
@@ -816,7 +827,7 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
       }
     }
 
-    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse);
+    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse,lookahead);
     delete[] aVal; aVal=NULL;
     delete[] days; days=NULL;
     delete[] vals; vals=NULL;
@@ -860,7 +871,7 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
     }
 
     double* aVal;
-    int nVals=int(Options.duration)+1;
+    int nVals=int(Options.duration+lookahead)+1;
     aVal =new double[nVals];
     time_struct tt;
 
@@ -874,28 +885,32 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
         }
       }
       else { //interpolate with wraparound
-        double lastday=days[nEvents-1]-365;
+        bool year_is_leap=IsLeapYear(tt.year,Options.calendar);
+        double leap1=(int)(year_is_leap && (tt.julian_day>31+29));//end of day on Feb 29 
+        double leap2=(int)(year_is_leap && (tt.julian_day<31+28));//start of day on Feb 29 
+        double lastday=days[nEvents-1]-365-leap1;
         double nextday=days[0];
         double lastval=vals[nEvents-1];
         double nextval=vals[0];
         for(int i=0;i<nEvents-1;i++) {
-          if ((tt.julian_day>=days[i]) && (tt.julian_day<days[i+1])){
+          if ((tt.julian_day-leap1>=days[i]) && (tt.julian_day-leap1<days[i+1])){
             lastval=vals[i];  lastday=days[i];
             nextval=vals[i+1];nextday=days[i+1];
           }
         }
-        if (tt.julian_day >= days[nEvents - 1]) {
+        if (tt.julian_day-leap1 >= days[nEvents - 1]) {
           lastval=vals[nEvents - 1];  lastday=days[nEvents - 1];
-          nextval=vals[0];            nextday=days[0]+365;
+          nextval=vals[0];            nextday=days[0]+365+leap2;
         }
         if ((nextday-lastday)==0){aVal[n]=lastval; }
         else{
-          aVal[n]=(tt.julian_day-lastday)/(nextday-lastday)*(nextval-lastval)+lastval;
+          aVal[n]=(tt.julian_day-leap1-lastday)/(nextday-lastday)*(nextval-lastval)+lastval;
         }
       }
     }
 
-    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse);
+
+    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse,lookahead);
     delete[] aVal; aVal=NULL;
     delete[] days; days=NULL;
     delete[] vals; vals=NULL;
@@ -968,7 +983,7 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
     }
 
     double* aVal;
-    int nVals=int(Options.duration)+1;
+    int nVals=int(Options.duration+lookahead)+1;
     aVal =new double[nVals];
 
     for(int n=0;n<nVals;n++)
@@ -1003,7 +1018,7 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
       }
     }
 
-    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse);
+    pTimeSeries=new CTimeSeries(name,loc_ID,p->GetFilename(),Options.julian_start_day,Options.julian_start_year,1.0,aVal,nVals,is_pulse,lookahead);
     delete[] aVal; aVal=NULL;
     delete[] days; days=NULL;
     delete[] vals; vals=NULL;

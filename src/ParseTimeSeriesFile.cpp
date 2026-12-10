@@ -1,6 +1,6 @@
 ﻿/*----------------------------------------------------------------
   Raven Library Source Code
-  Copyright (c) 2008-2025 the Raven Development Team
+  Copyright (c) 2008-2026 the Raven Development Team
   ----------------------------------------------------------------*/
 #include "RavenInclude.h"
 #include "Model.h"
@@ -782,7 +782,7 @@ bool ParseTimeSeriesFile(CModel *&pModel, const optStruct &Options)
       if (Len>=2){SBID=s_to_ll(s[1]);}
       if (Len>=3){lookahead=s_to_d(s[2]);}
       pSB=pModel->GetSubBasinByID(SBID);
-      pTimeSer=CTimeSeries::Parse(p,true,"_TargetStage_"+to_string(SBID),SBID,"none",Options);
+      pTimeSer=CTimeSeries::Parse(p,true,"_TargetStage_"+to_string(SBID),SBID,"none",Options,false,lookahead);
       if((pSB!=NULL) && (pSB->GetReservoir()!=NULL)) {
         if (pModel->GetManagementOptimizer() != NULL) {
           pModel->GetManagementOptimizer()->AddUserTimeSeries(pTimeSer);

@@ -32,6 +32,8 @@ private:/*------------------------------------------------------*/
   double     *_aVal; ///< Array of magnitude of pulse (variable units)
   int      _nPulses; ///< number of pulses (total duration=(nPulses-1)*_interval)
 
+  double _lookahead; ///< time (in days) to store resampled time series data past simulation duration
+
   bool   _sub_daily; ///< true if smallest time interval is sub-daily
 
   double    _t_corr; ///< number of days between model start date and gauge start date (positive if data exists before model start date)
@@ -60,7 +62,8 @@ public:/*-------------------------------------------------------*/
               double interval, //in days
               double *aValues,
               const int NumValues,
-              const bool is_pulse_type);
+              const bool is_pulse_type,
+              const double lookahead=0.0);
   CTimeSeries(string name,
               long long  loc_ID,
               string filename,
@@ -92,6 +95,7 @@ public:/*-------------------------------------------------------*/
   int    GetNumValues () const;
   double GetTime      (const int n) const;
   double GetValue     (const int n) const;
+  double GetLookahead () const;
 
   int    GetTimeIndexFromModelTime(const double &t_mod) const;
 
@@ -102,7 +106,7 @@ public:/*-------------------------------------------------------*/
   bool   IsPulseType()  const;
 
   static CTimeSeries  *Sum          (CTimeSeries *pTS1, CTimeSeries *pTS2, string name);
-  static CTimeSeries  *Parse        (CParser *p, bool is_pulse, string name, long long loc_ID, string gauge_name,const optStruct &Options, bool shift_to_per_ending=false);
+  static CTimeSeries  *Parse        (CParser *p, bool is_pulse, string name, long long loc_ID, string gauge_name,const optStruct &Options, bool shift_to_per_ending=false, const double lookahead=0.0);
   static CTimeSeries **ParseMultiple(CParser *p, int &nTS, forcing_type *aType, bool is_pulse, const optStruct &Options);
   static CTimeSeries **ParseEnsimTb0(string filename, int &nTS, forcing_type *aType, const optStruct &Options);
 
