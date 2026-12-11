@@ -341,7 +341,7 @@ void CLandUseClass::AutoCalculateLandUseProps(surface_struct &Stmp,
   SetSpecifiedValue(S.snow_dampen_coeff,Stmp.snow_dampen_coeff,Sdefault.snow_dampen_coeff,needed,"SNOW_DAMPEN_COEFF");
   SetSpecifiedValue(S.SBSM_age_rate,Stmp.SBSM_age_rate,Sdefault.SBSM_age_rate,needed,"SBSM_AGE_RATE");
   SetSpecifiedValue(S.SBSM_comp_rate,Stmp.SBSM_comp_rate,Sdefault.SBSM_comp_rate,needed,"SBSM_COMP_RATE");
-  
+
   SetSpecifiedValue(S.convection_coeff,Stmp.convection_coeff,Sdefault.convection_coeff,needed,"CONVECTION_COEFF");
   SetSpecifiedValue(S.pet_lin_coeff,Stmp.pet_lin_coeff,Sdefault.pet_lin_coeff,needed,"PET_LIN_COEFF");
   SetSpecifiedValue(S.pet_vap_coeff,Stmp.pet_vap_coeff,Sdefault.pet_vap_coeff,needed,"PET_VAP_COEFF");

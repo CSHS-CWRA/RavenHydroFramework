@@ -1812,7 +1812,7 @@ double  CReservoir::RouteWater(const double &Qin_old,
   {
     Qmin=0;
     Qmax=ALMOST_INF;
-    double h_obs    =_pObsStage->GetSampledValue(nn); 
+    double h_obs    =_pObsStage->GetSampledValue(nn);
     double h_obs_end=_pObsStage->GetSampledValue(nn+1);
     double Qout_obs =_pObsFlow ->GetSampledValue(nn); //mean flow over timestep
     double dSdt=(GetVolume(h_obs)+GetVolume(h_obs_end))/tstep;

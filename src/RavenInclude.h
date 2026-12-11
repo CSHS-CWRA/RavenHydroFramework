@@ -921,7 +921,7 @@ enum sv_type
 
   CONVOLUTION,             ///< [mm] Convolution storage - for conceptual models with intermediate convolution steps
   CONV_STOR,               ///< [mm] Convolution sub-storage - tracks internal water mass for convolution
-  CONV_INCREM,             ///< [-] integer convolution increment - tracks how many time steps worth of storage in CONV_STOR[0] 
+  CONV_INCREM,             ///< [-] integer convolution increment - tracks how many time steps worth of storage in CONV_STOR[0]
 
   // Distribution tracking variables
   MIN_DEP_DEFICIT,         ///< [mm or -1..0] Minimum depression deficit (describes deficit distribution), =-percent full if negative

@@ -227,6 +227,18 @@ double CEnthalpyModel::GetReachFrictionHeat(const double &Q,const double &slope,
 }
 
 //////////////////////////////////////////////////////////////////
+/// \brief Returns global state variable index for !TEMPERATURE|SOIL[j]
+/// \param j  soil layer index
+//
+int CEnthalpyModel::GetGroundwaterConstituentIndex(const int j) const
+{
+    int iConstituent = _pModel->GetStateVarIndex(CONSTITUENT);
+    int iLayer       = _pTransModel->GetLayerIndexFromName2("!TEMPERATURE|SOIL", j);
+    int ss_offset    = _pTransModel->GetConstituentIndex("TEMPERATURE") * 3;
+    return iConstituent + iLayer + ss_offset;
+}
+
+//////////////////////////////////////////////////////////////////
 /// \brief Set bed temperature
 /// \param p     [in] subbasin index
 /// \param val   [in] bed temperature (C)
@@ -623,7 +635,7 @@ void   CEnthalpyModel::UpdateCatchmentEnergySourceTerms(const int p)
 {
   const CSubBasin *pBasin=_pModel->GetSubBasin(p);
 
-  int    iGW      =_pModel->GetStateVarIndex(SOIL,_mHyporheic);
+  int    iGW      =GetGroundwaterConstituentIndex(_mHyporheic);
   double temp_air =pBasin->GetAvgForcing(F_TEMP_AVE);           //[C]
   double temp_GW  =pBasin->GetAvgConcentration(iGW);
 
@@ -653,7 +665,7 @@ void   CEnthalpyModel::UpdateReachEnergySourceTerms(const int p)
   const CHydroUnit  *pHRU=_pModel->GetHydroUnit(pBasin->GetReachHRUIndex());
 
   int    iAET  =_pModel->GetStateVarIndex(AET);
-  int    iGW   =_pModel->GetStateVarIndex(SOIL,_mHyporheic);
+  int    iGW   =GetGroundwaterConstituentIndex(_mHyporheic);
 
   double temp_air =pHRU->GetForcingFunctions()->temp_ave;           //[C]
   double SW       =pHRU->GetForcingFunctions()->SW_subcan_net;       //[MJ/m2/d]
@@ -768,7 +780,7 @@ double CEnthalpyModel::GetEnergyLossesFromReach(const int p,double &Q_sens,doubl
 
   int    mHypo    =_mHyporheic;
   int    iAET     =_pModel->GetStateVarIndex(AET);
-  int    iGW      =_pModel->GetStateVarIndex(SOIL,mHypo);
+  int    iGW      =GetGroundwaterConstituentIndex(mHypo);
 
   double temp_air =pHRU->GetForcingFunctions()->temp_ave;           //[C]
   double SW       =pHRU->GetForcingFunctions()->SW_subcan_net;      //[MJ/m2/d]
@@ -873,7 +885,7 @@ double CEnthalpyModel::GetEnergyLossesInTransit(const int p, double& Q_sens, dou
 
   double tstep    =_pModel->GetOptStruct()->timestep;
   int    mHypo    =_mHyporheic;
-  int    iGW      =_pModel->GetStateVarIndex(SOIL,mHypo);
+  int    iGW      =GetGroundwaterConstituentIndex(mHypo);
 
   double temp_air =pBasin->GetAvgForcing(F_TEMP_AVE);
   double temp_GW  =pBasin->GetAvgConcentration(iGW);

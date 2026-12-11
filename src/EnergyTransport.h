@@ -38,6 +38,8 @@ class CEnthalpyModel :public CConstituentModel
 
   double GetReachFrictionHeat(const double &Q,const double &slope,const double &top_width) const;
 
+  int GetGroundwaterConstituentIndex(const int j) const;
+
   void   UpdateReachEnergySourceTerms    (const int p);
   void   UpdateCatchmentEnergySourceTerms(const int p);
   double GetNetReachLosses               (const int p);
