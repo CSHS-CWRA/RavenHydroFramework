@@ -88,6 +88,10 @@ void CReservoir::BaseConstructor(const string Name,const long long SBID)
   _aArea   =NULL;
   _aVolume =NULL;
 
+  _nCap=0;
+  _aCap_ht=NULL;
+  _aCap_Q =NULL;
+
   _nControlStructures=0;
   _pControlStructures=NULL;
 
@@ -376,6 +380,9 @@ CReservoir::~CReservoir()
   delete [] _aVolume;     _aVolume=NULL;
   for (int v = 0; v<_nDates; v++){ delete[] _aQ_back[v]; } delete [] _aQ_back; _aQ_back=NULL;
   delete [] _aDates;      _aDates =NULL;
+
+  delete [] _aCap_Q;
+  delete [] _aCap_ht;
 
   for (int ii=0; ii<_nWaterDemands;ii++){delete _pWaterDemands[ii]; } delete [] _pWaterDemands; _pWaterDemands=NULL;
 
@@ -678,7 +685,31 @@ double CReservoir::GetDischargeFromStage(const double &stage, const int nn) cons
 
   return GetWeirOutflow(stage,weir_adj);
 }
-
+//////////////////////////////////////////////////////////////////
+/// \return true if reservoir has max capacity curve
+//
+bool   CReservoir::HasCapacityCurve         () const{
+  return (_nCap>0);
+}
+//////////////////////////////////////////////////////////////////
+/// \return maximum capacity discharge given stage 
+//
+double CReservoir::GetMaxDischargeFromStage (const double &h) const
+{
+  if (_nCap==0){return 1e99;}
+  return InterpolateCurve(h,_aCap_ht,_aCap_Q,_nCap,false);
+}
+//////////////////////////////////////////////////////////////////
+/// \brief derivative, dQmax/dh of capacity curve at stage h
+//
+double CReservoir::GetMaxDischargeDerivative(const double &h) const
+{
+  if (_nCap==0){return 0.0;}
+  double dh=0.001;
+  double Q1=InterpolateCurve(h,   _aCap_ht,_aCap_Q,_nCap,false);
+  double Q2=InterpolateCurve(h+dh,_aCap_ht,_aCap_Q,_nCap,false);
+  return (Q2-Q1)/dh;
+}
  int  CReservoir::GetNumDryTimesteps    () const{return _dry_timesteps;}
 
 //////////////////////////////////////////////////////////////////
@@ -1056,7 +1087,8 @@ string CReservoir::GetCurrentConstraint() const {
   case(RC_MAX_FLOW_DECREASE): {return "RC_MAX_FLOW_DECREASE"; }
   case(RC_MIN_FLOW):          {return "RC_MIN_FLOW"; }
   case(RC_MAX_FLOW):          {return "RC_MAX_FLOW"; }
-  case(RC_OVERRIDE_FLOW):     {return "RC_OVERRIDE_FLOW"; }
+  case(RC_OVERRIDE_FLOW):     {return "RC_OVERRIDE_FLOW"; } 
+  case(RC_MAX_CAPACITY):      {return "RC_MAX_CAPACITY";}
   case(RC_DRY_RESERVOIR):     {return "RC_DRY_RESERVOIR"; }
   case(RC_MANAGEMENT):        {return "RC_MANAGEMENT"; }
   case(RC_DZTR):              {return "RC_DZTR";}
@@ -1132,11 +1164,33 @@ void CReservoir::SetAreaStageCurve(const double *a_ht,const double *a_A,const in
   {
     _aArea[i]=InterpolateCurve(_aStage[i],a_ht,a_A,nPoints,false);
     if((i > 0) && ((_aArea[i] - _aArea[i-1]) <= -REAL_SMALL) && (_aArea[i]!=0.0)) {
-      string warn = "CReservoir::SetAreaStageCurve: area-stage relationships must be monotonically increasing for all stages. [bad reservoir: " + _name + " "+to_string(_SBID)+"]";
+      string warn = "CReservoir::SetAreaStageCurve: area-stage relationships must be monotonically increasing for all stages. [problematic reservoir: " + _name + " "+to_string(_SBID)+"]";
       ExitGracefully(warn.c_str(),BAD_DATA_WARN);
     }
   }
 }
+//////////////////////////////////////////////////////////////////
+/// \brief sets capacity curve
+/// \param aCap_Q[] - array of maximum discharge values
+/// \param aCap_ht[] - array of stages
+/// \param nPoints - number of points in array
+//
+void CReservoir::SetCapacityCurve         (const double *aCap_Q, const double *aCap_ht, const int nPoints)
+{
+  _nCap=nPoints;
+  _aCap_ht=new double [_nCap];
+  _aCap_Q =new double [_nCap];
+  for(int i=0;i<_nCap;i++)
+  {
+    _aCap_ht[i]=aCap_ht[i];
+    _aCap_Q [i]=aCap_Q[i];
+    if((i > 0) && ((_aCap_ht[i] - _aCap_ht[i-1]) <= -REAL_SMALL) || ((_aCap_Q[i] - _aCap_Q[i-1]) <= -REAL_SMALL)) {
+      string warn = "CReservoir::SetCapacityCurve: capacity curves must be sorted by stage and monotonically increasing for all stages. [problematic reservoir: " + _name + " "+to_string(_SBID)+"]";
+      ExitGracefully(warn.c_str(),BAD_DATA_WARN);
+    }
+  }
+}
+
 //////////////////////////////////////////////////////////////////
 /// \brief sets minmum stage constraint to dominant
 //
@@ -1823,6 +1877,12 @@ double  CReservoir::RouteWater(const double &Qin_old,
     Qoverride= 0.5*(Qin_old + Qin_new)+0.5*(ext_old + ext_new)-ET*(A_old)+precip-seep_old; //avg over time step
   }
 
+  // special correction - flow exceeds capacity curve
+  //---------------------------------------------------------------------------------------------
+  if (_nCap>0){
+    Qmax=InterpolateCurve(stage_new,_aCap_ht,_aCap_Q,_nCap,false);
+  }
+
   //special correction - flow overridden or minimum/maximum flow violated - minimum/maximum flow takes priority
   //---------------------------------------------------------------------------------------------
   if ((Qoverride!=RAV_BLANK_DATA) || (res_outflow<Qmin) || (res_outflow>Qmax))
@@ -1830,6 +1890,7 @@ double  CReservoir::RouteWater(const double &Qin_old,
     if(Qoverride!=RAV_BLANK_DATA) {
       if((constraint!=RC_MAX_FLOW_INCREASE) &&
          (constraint!=RC_MAX_FLOW_DECREASE) &&
+         (constraint!=RC_TARGET) && 
          (constraint!=RC_MIN_STAGE)) { constraint=RC_OVERRIDE_FLOW; } //Specified override flow
       if (_naturalize){
         constraint=RC_NATURALIZED;
@@ -1857,11 +1918,13 @@ double  CReservoir::RouteWater(const double &Qin_old,
       if(res_outflow>Qmax) { //overwrites any other specified or target flow
         res_outflow=Qmax;
         constraint=RC_MAX_FLOW; //maximum flow
+        if (_nCap>0){constraint=RC_MAX_CAPACITY;} //or maximum flow from capacity curve
       }
 
-      double A_guess=A_old;
       double A_last,V_new;
-      double seep_guess = seep_old;
+      double A_guess   =A_old;
+      double seep_guess=seep_old;
+      double Qmax_last=1e99;
       do {
         V_new= V_old+((Qin_old+Qin_new)-(_Qout+res_outflow)+2.0*precip-ET*(A_old+A_guess)-(seep_old+seep_guess)-(ext_old+ext_new))/2.0*(tstep*SEC_PER_DAY);
         if(V_new<0) {
@@ -1870,15 +1933,23 @@ double  CReservoir::RouteWater(const double &Qin_old,
           res_outflow = -2.0 * (V_new - V_old) / (tstep*SEC_PER_DAY) + (-_Qout + 2.0*precip + (Qin_old + Qin_new) - ET*(A_old + 0.0) - (ext_old + ext_new));//[m3/s] //dry it out
         }
         stage_new=InterpolateCurve(V_new,_aVolume,_aStage,_Np,false);
+        if ((_nCap>0) && (res_outflow>=Qmax)){
+          Qmax_last=Qmax;
+          Qmax=InterpolateCurve(stage_new,_aCap_ht,_aCap_Q,_nCap,false);
+          res_outflow=Qmax;
+        }
+        else{
+          Qmax_last=Qmax;
+        }
         A_last     = A_guess;
         A_guess    = GetArea(stage_new);
         seep_guess = _seepage_const*(stage_new-_local_GW_head);
-      } while(fabs(1.0-A_guess/A_last)>0.00001); //0.1% area error - done in one iter for constant area case
+      } while ((fabs(1.0-A_guess/A_last)>0.00001) || (fabs(Qmax_last-Qmax)>0.0001)); //0.1% area error - done in one iter for constant area case
     }
   }
 
-
   //special correction : exceeded limiting stage; fix stage and re-calculate reservoir outflow
+  // should NOT be used with capacity curve  
   //---------------------------------------------------------------------------------------------
   if(stage_new>stage_limit) {
     constraint=RC_MAX_STAGE; //max stage exceedance
@@ -1888,15 +1959,6 @@ double  CReservoir::RouteWater(const double &Qin_old,
     double seep_lim=_seepage_const*(stage_limit-_local_GW_head);
     res_outflow = -2.0 * (V_limit - V_old) / (tstep*SEC_PER_DAY) + (-_Qout + (Qin_old + Qin_new) + 2.0*precip - ET*(A_old + A_limit) - (seep_old+seep_lim) - (ext_old + ext_new));//[m3/s]
   }
-
-  //other option - returns to stage-discharge curve once max stage exceeded
-  if((Options.res_overflowmode==OVERFLOW_NATURAL) &&  (stage_nat>stage_limit)) {
-    res_outflow=outflow_nat;
-    stage_new  =stage_nat;
-  }
-
-  //special correction : exceeded capacity curve \todo[funct]
-  //---------------------------------------------------------------------------------------
 
   // ======================================================================================
   // NOTE: res_outflow is outflow from all control structures that release downstream, including primary outlet

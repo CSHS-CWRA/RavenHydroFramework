@@ -850,6 +850,7 @@ enum res_constraint
   RC_MAX_FLOW,
   RC_OVERRIDE_FLOW,
   RC_DRY_RESERVOIR,
+  RC_MAX_CAPACITY,
   RC_MANAGEMENT,    //from management optimization
   RC_NATURALIZED,
   RC_DZTR
@@ -1172,7 +1173,6 @@ struct optStruct
   routing_method     routing;                 ///< channel routing method
   catchment_route    catchment_routing;       ///< catchment routing method
   demand_alloc       res_demand_alloc;        ///< method used for allocating upstream reservoir support to meet downstream irrigation demand
-  overflowmode       res_overflowmode;        ///< method used for handling outflow estimates when max stage exceeded in reservoir
   monthly_interp     month_interp;            ///< means of interpolating monthly data
 
   bool               keepUBCWMbugs;           ///< true if peculiar UBCWM bugs are retained (only really for BC Hydro use)

@@ -133,11 +133,15 @@ private:/*-------------------------------------------------------*/
   double       _Qunder_sill;         ///< elevation at which underflow ceases
 
   int          _Np;                   ///< number of points on rating curves
-  double      *_aStage;              ///< Rating curve for stage elevation [m]
-  double      *_aQ;                  ///< Rating curve for overflow (e.g., weir) flow rates [m3/s]
-  double      *_aQunder;             ///< Rating curve for underflow/orifice flow (if specified; 0 by default) [m3/s]
-  double      *_aArea;               ///< Rating curve for surface area [m2]
-  double      *_aVolume;             ///< Rating curve for storage volume [m3]
+  double      *_aStage;              ///< Rating curve for stage elevation [m] [size: _Np]
+  double      *_aQ;                  ///< Rating curve for overflow (e.g., weir) flow rates [m3/s] [size: _Np]
+  double      *_aQunder;             ///< Rating curve for underflow/orifice flow (if specified; 0 by default) [m3/s] [size: _Np]
+  double      *_aArea;               ///< Rating curve for surface area [m2] [size: _Np]
+  double      *_aVolume;             ///< Rating curve for storage volume [m3] [size: _Np]
+
+  int          _nCap;                ///< number of points on capacity curve (or ==0 if none)
+  double      *_aCap_Q;              ///< capacity curve flow [m3/s] [size: _nCap]
+  double      *_aCap_ht;             ///< capacity curve stage [m] [size: _nCap]
 
   double     **_aQ_back;             ///< Rating curve for flow rates for different times [m3/s]
   int         *_aDates;              ///< Array of Julian days at which aQ changes [days after Jan 1]
@@ -212,6 +216,10 @@ public:/*-------------------------------------------------------*/
   bool              UseInStageAssimilation   () const;
   double            GetDryStage              () const;
 
+  bool              HasCapacityCurve         () const;
+  double            GetMaxDischargeFromStage (const double &h) const;
+  double            GetMaxDischargeDerivative(const double &h) const;
+
   int               GetNumWaterDemands       () const;
   CDemand          *GetWaterDemandObj        (const int ii) const;
 
@@ -241,6 +249,7 @@ public:/*-------------------------------------------------------*/
   void              SetOptimizedOutflow      (const double &Qout);
   void              SetVolumeStageCurve      (const double *a_ht,const double *a_V,const int nPoints, double weircoeff, double crestwidth);
   void              SetAreaStageCurve        (const double *a_ht,const double *a_A,const int nPoints);
+  void              SetCapacityCurve         (const double *aCap_Q, const double *aCap_ht, const int nPoints);
   void              SetGWParameters          (const double &coeff, const double &h_ref);
   void              SetCrestWidth            (const double &width);
   void              SetDataAssimFactors      (const double &da_scale, const double &da_scale_last);

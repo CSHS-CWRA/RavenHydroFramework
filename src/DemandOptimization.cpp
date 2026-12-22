@@ -1798,6 +1798,24 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
           row_val[i]=-U_0;
           i++;
         }
+        // \todo - have to remove any water from upstream control structures with different target basin
+        // this is because DV_QOUTRES represents all outflow from the reservoir, not just that going to pdown  
+        // this flow likely has to be given its own DV 
+        /*for(int in = 0; in < nInlets; in++)
+        {
+          if (pModel->GetSubBasin(p_in[in])->GetReservoir() != NULL) {
+            CReservoir *pRes=pModel->GetSubBasin(p_in[in])->GetReservoir();
+            for (int i=0;i<pRes->GetNumControlStructures();i++){
+              if (pRes->GetControlFlowTarget(i)!=SBID){
+                dvtype=DV_QOUTCTRL; id=iCtrlDiv;
+                col_ind[i]=GetDVColumnInd(dvtype,id);
+                row_val[i]=+U_0;
+                i++;
+                iCtrlDiv++;
+              }
+            }
+          }
+        }*/
         // demand terms  =================================
         for (int ii = 0; ii<pSB->GetNumWaterDemands();ii++)
         {
@@ -1828,7 +1846,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
         RHS+=aDivert  [p]; //diverted to   (delayed by one day, based upon yesterday's Q)
         for (int n = 1; n < pSB->GetInflowHistorySize(); n++) {
           U_n=pSB->GetRoutingHydrograph()[n];
-          RHS+=U_n*pSB->GetInflowHistory()[n-1]; // [n-1] is because this inflow history has not yet been updated
+          RHS+=U_n*pSB->GetInflowHistory()[n-1]; // [n-1] is because this inflow history has not yet been updated (no corrections required here to handle upstream reservoir control structure)
           RHS+=U_n*pSB->GetSpecifiedInflow(t-n*Options.timestep);
         }
         for (int n = 1; n < pSB->GetLatHistorySize(); n++) {
@@ -1955,8 +1973,8 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
 
       // Equation: Definition of delta h
       //-------------------------------------------------------
-      col_ind[0]=GetDVColumnInd(DV_STAGE,_aResIndices[p]);    row_val[0]= 1.0;
-      col_ind[1]=GetDVColumnInd(DV_DSTAGE,_aResIndices[p]);   row_val[1]=-1.0;
+      col_ind[0]=GetDVColumnInd(DV_STAGE,  _aResIndices[p]);  row_val[0]= 1.0;
+      col_ind[1]=GetDVColumnInd(DV_DSTAGE, _aResIndices[p]);  row_val[1]=-1.0;
       col_ind[2]=GetDVColumnInd(DV_DSTAGE2,_aResIndices[p]);  row_val[2]=+1.0;
       RHS=h_old;//-h_dry;
 
@@ -1976,11 +1994,9 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
 
         double h_guess=h_old; //first guess - h unchanged
         double Q_guess;
-        double h_sill;
 
         Q_guess=pRes->GetDischargeFromStage(h_guess,nn);
         dQdh   =pRes->GetStageDischargeDerivative(h_guess,nn);
-        h_sill =pRes->GetSillElevation(nn);
         h_iter[p]=h_guess;
         upperswap(dQdh,0.0001);
         col_ind[0]=GetDVColumnInd(DV_QOUTRES ,_aResIndices[p]); row_val[0]=1.0;
@@ -2013,17 +2029,51 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
 
         h_iter[p]=-1;
       }
-      else /* if (aDisableSDCurve[p])*/ //keep same rows - make inert equations
+      else /* if (aDisableSDCurve[p])*/ 
       {
-        col_ind[0]=GetDVColumnInd(DV_RSLACK ,_aResIndices[p]); row_val[0]=1.0;  RHS=0.0;
-        retval = lp_lib::add_constraintex(pLinProg,1,row_val,col_ind,ROWTYPE_EQ,RHS);
-        IncrementAndSetRowName(pLinProg,rowcount,"reserv_Q_D"+to_string(pSB->GetID()));
+        if (!pRes->HasCapacityCurve())//keep same rows - make inert equations
+        {
+          col_ind[0]=GetDVColumnInd(DV_RSLACK ,_aResIndices[p]); row_val[0]=1.0;  RHS=0.0;
+          retval = lp_lib::add_constraintex(pLinProg,1,row_val,col_ind,ROWTYPE_EQ,RHS);
+          IncrementAndSetRowName(pLinProg,rowcount,"reserv_Q_D"+to_string(pSB->GetID()));
 
-        lprow[p]=lp_lib::get_Nrows(pLinProg);
-        h_iter[p]=h_old;
+          lprow[p]=lp_lib::get_Nrows(pLinProg);
+          h_iter[p]=h_old;
+        }
+        else /* Capacity curve ALWAYS enforced, even when (especially when?) SD curve is disabled */
+        {
+          //------------------------------------------------------------------------
+          //   Qout <= Qout_guess + dQ/dh * (h-h_guess) 
+          //------------------------------------------------------------------------
+          double h_guess=h_old; //first guess - h unchanged
+          double Q_guess;
+
+          Q_guess = pRes->GetMaxDischargeFromStage (h_guess);
+          dQdh    = pRes->GetMaxDischargeDerivative(h_guess);
+          h_iter[p]=h_guess;
+          upperswap(dQdh,0.0001);  
+
+          col_ind[0]=GetDVColumnInd(DV_QOUTRES ,_aResIndices[p]); row_val[0]=1.0;
+          col_ind[1]=GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]); row_val[1]=-dQdh;
+          col_ind[2]=GetDVColumnInd(DV_DSTAGE2 ,_aResIndices[p]); row_val[2]=+dQdh;
+          col_ind[3]=GetDVColumnInd(DV_RSLACK  ,_aResIndices[p]); row_val[3]=-1.0;
+
+          RHS       =Q_guess-dQdh*(h_guess-h_old);
+
+          retval = lp_lib::add_constraintex(pLinProg,4,row_val,col_ind,ROWTYPE_LE,RHS);
+          ExitGracefullyIf(retval==0,"SolveManagementProblem::Error adding stage discharge constraint F (capacity curve)",RUNTIME_ERR);
+          IncrementAndSetRowName(pLinProg,rowcount,"reserv_Q_C"+to_string(pSB->GetID()));
+
+          lprow[p]=lp_lib::get_Nrows(pLinProg);
+
+        }
       }
     }
   }
+
+  // Reservoir Capacity Curves
+  // ----------------------------------------------------------------
+
 
   // Environmental Minimum Flow Goals
   // ----------------------------------------------------------------
@@ -2377,7 +2427,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
     // update lp matrix for iterative solution of stage-discharge curve
     // ----------------------------------------------------------------
     int    hcol,hcol2;
-    double Q_guess,h_guess,h_sill;
+    double Q_guess,h_guess;
     for (int pp = 0; pp<pModel->GetNumSubBasins(); pp++)
     {
       p   =pModel->GetOrderedSubBasinIndex(pp);
@@ -2387,31 +2437,45 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
       Qobs=_pModel->GetObservedFlow(p,nn);
       assimilating = ((Options.assimilate_flow) && (pSB->UseInFlowAssimilation()) && (Qobs!=RAV_BLANK_DATA));
 
-      if ((pSB->IsEnabled()) && (pRes!=NULL) && ((!_aDisableSDCurve[p]) ||  _aRevertToSDCurve[p]) && (!assimilating))
-      {
-        h_old    =pRes->GetResStage();
-        upperswap(h_old,pRes->GetDryStage()+0.001); //otherwise, instantaneous violation of system of equations
+      if ((pSB->IsEnabled()) && (pRes!=NULL) && (!assimilating)){
+        if (((!_aDisableSDCurve[p]) ||  _aRevertToSDCurve[p]) ) //standard iterative solution to stage-discharge
+        {
+          h_old    =pRes->GetResStage();
+          upperswap(h_old,pRes->GetDryStage()+0.001); //otherwise, instantaneous violation of system of equations
 
-        h_guess=h_iter[p];
-        Q_guess=pRes->GetDischargeFromStage      (h_guess,nn);
-        dQdh   =pRes->GetStageDischargeDerivative(h_guess,nn);
-        h_sill =pRes->GetSillElevation(nn);
-        Adt    =pRes->GetSurfaceAreaFromStage(h_guess)/Options.timestep/SEC_PER_DAY;
+          h_guess=h_iter[p];
+          Q_guess=pRes->GetDischargeFromStage      (h_guess,nn);
+          dQdh   =pRes->GetStageDischargeDerivative(h_guess,nn);
+          Adt    =pRes->GetSurfaceAreaFromStage(h_guess)/Options.timestep/SEC_PER_DAY;
+          upperswap(dQdh,0.0001);
 
-        upperswap(dQdh,0.0001);
+          hcol   =GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]);
+          hcol2  =GetDVColumnInd(DV_DSTAGE2 ,_aResIndices[p]);
 
-        hcol   =GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]);
-        hcol2  =GetDVColumnInd(DV_DSTAGE2 ,_aResIndices[p]);
+          //updates linearized stage-discharge equations
+          RHS=Q_guess-dQdh*(h_guess-h_old);
+          lp_lib::set_mat(pLinProg,lprow[p]  ,hcol, -dQdh);
+          lp_lib::set_mat(pLinProg,lprow[p]  ,hcol2,+dQdh);
+          lp_lib::set_rh (pLinProg,lprow[p]  ,RHS);
 
-        //updates linearized stage-discharge equations
-        RHS=Q_guess-dQdh*(h_guess-h_old);
-        lp_lib::set_mat(pLinProg,lprow[p]  ,hcol, -dQdh);
-        lp_lib::set_mat(pLinProg,lprow[p]  ,hcol2,+dQdh);
-        lp_lib::set_rh (pLinProg,lprow[p]  ,RHS);
+          //updates mass balance equation to update area
+          lp_lib::set_mat(pLinProg,lplakerow[p],hcol ,+Adt);
+          lp_lib::set_mat(pLinProg,lplakerow[p],hcol2,-Adt);
+        }
+        else if (pRes->HasCapacityCurve())
+        {
+          h_old    =pRes->GetResStage();
+          upperswap(h_old,pRes->GetDryStage()+0.001); //otherwise, instantaneous violation of system of equations
 
-        //updates mass balance equation to update area
-        lp_lib::set_mat(pLinProg,lplakerow[p],hcol ,+Adt);
-        lp_lib::set_mat(pLinProg,lplakerow[p],hcol2,-Adt);
+          h_guess=h_iter[p];
+          Q_guess = pRes->GetMaxDischargeFromStage (h_guess);
+          dQdh    = pRes->GetMaxDischargeDerivative(h_guess);
+          upperswap(dQdh,0.0001);  
+
+          RHS       =Q_guess-dQdh*(h_guess-h_old);
+
+          lp_lib::set_rh (pLinProg,lprow[p],RHS);
+        }
       }
     }
 

@@ -292,7 +292,6 @@ bool ParseMainInputFile (CModel     *&pModel,
   Options.pavics                  =false;
   Options.deltaresFEWS            =false;
   Options.use_fullname_cf_role    =false;
-  Options.res_overflowmode        =OVERFLOW_ALL;
 
   //Groundwater model options
   Options.modeltype               =MODELTYPE_SURFACE;
@@ -636,7 +635,6 @@ bool ParseMainInputFile (CModel     *&pModel,
     //...
     //-------------------WATER MANAGEMENT---------------------
     else if  (!strcmp(s[0],":ReservoirDemandAllocation" )){code=400; }
-    else if  (!strcmp(s[0],":ReservoirOverflowMode"     )){code=401; }
     else if  (!strcmp(s[0],":ApplyManagementOptimization")){code=402; }
     //...
     //-------------------GROUNDWATER -------------------------
@@ -3752,17 +3750,7 @@ bool ParseMainInputFile (CModel     *&pModel,
       break;
     }
     case(401):  //----------------------------------------------
-    {/*Reservoir overflow handling method
-     :ReservoirOverflowMode [string method]*/
-      if(Options.noisy) { cout <<"Reservoir Overflow handling Method"<<endl; }
-      if(Len<2) { ImproperFormatWarning(":ReservoirOverflowMode",p,Options.noisy); break; }
-      if     (!strcmp(s[1],"OVERFLOW_NATURAL"       )) { Options.res_overflowmode =OVERFLOW_NATURAL; }
-      else if(!strcmp(s[1],"OVERFLOW_STAGEDISCHARGE")) { Options.res_overflowmode =OVERFLOW_NATURAL; }
-      else if(!strcmp(s[1],"OVERFLOW_ALL"           )) { Options.res_overflowmode =OVERFLOW_ALL;     }
-      else
-      {
-        ExitGracefully("ParseMainInputFile: Unrecognized Reservoir Overflow handling Method",BAD_DATA_WARN); break;
-      }
+    {
       break;
     }
     case(402):  //----------------------------------------------

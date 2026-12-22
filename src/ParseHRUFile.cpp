@@ -1474,6 +1474,10 @@ CReservoir *ReservoirParse(CParser *p,string name,const CModel *pModel,long long
   CReservoir *pRes=NULL;
   CControlStructure *pContStruct=NULL;
 
+  int     NCap=0;
+  double *aCap=NULL;
+  double *aCap_ht=NULL;
+
   CControlStructure          **pCSs=NULL;
   int                          nCSs=0;
   CStageDischargeRelationABC **pSDs=NULL;
@@ -1702,6 +1706,35 @@ CReservoir *ReservoirParse(CParser *p,string name,const CModel *pModel,long long
       }
       else {
         WriteWarning("OutflowStageRelation : Must specify whether LOOKUP_TABLE or POWER_LAW",Options.noisy);
+      }
+    }
+    //----------------------------------------------------------------------------------------------
+    else if(!strcmp(s[0],":CapacityCurve"))
+    {
+      if(Options.noisy) { cout << ":CapacityCurve" << endl; }
+      if(Len >= 2) {
+        if(!strcmp(s[1],"LOOKUP_TABLE"))
+        {
+          p->Tokenize(s,Len);
+          if(Len >= 1) { NCap = s_to_i(s[0]); }
+          aCap    = new double[NCap];
+          aCap_ht = new double[NCap];
+          for(int i = 0; i < NCap; i++) {
+            p->Tokenize(s,Len);
+            if(IsComment(s[0],Len)) { i--; }
+            else if (Len<2){
+              WriteWarning("Incorrect line length (<2) in :Reservoir :CapacityCurve command",Options.noisy);
+            }
+            else {
+              aCap_ht[i] = s_to_d(s[0]);
+              aCap   [i] = s_to_d(s[1]);
+            }
+          }
+          p->Tokenize(s,Len); //:EndCapacityCurve
+        }
+      }
+      else {
+        WriteWarning("CapacityCurve : LOOKUP_TABLE is only allowed input format",Options.noisy);
       }
     }
     //----------------------------------------------------------------------------------------------
@@ -2125,6 +2158,10 @@ CReservoir *ReservoirParse(CParser *p,string name,const CModel *pModel,long long
   for (int i = 0; i < nCSs; i++) {
     pRes->AddControlStructure(pCSs[i]);
   }
+
+  if (NCap>0){
+    pRes->SetCapacityCurve(aCap,aCap_ht,NCap);
+  }
   //Thermal properties
   //----------------------------------------------
   if (lakebedcond > 0) {
@@ -2145,5 +2182,7 @@ CReservoir *ReservoirParse(CParser *p,string name,const CModel *pModel,long long
   delete[] aV_ht;
   delete[] aA;
   delete[] aA_ht;
+  delete[] aCap;
+  delete[] aCap_ht;
   return pRes;
 }
