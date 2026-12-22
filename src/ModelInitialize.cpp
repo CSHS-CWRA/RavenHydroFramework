@@ -389,6 +389,21 @@ void CModel::Initialize(const optStruct &Options)
   if ((floor(rem_tsteps + TIME_CORRECTION)-rem_tsteps)>REAL_SMALL){
     WriteWarning("CModelInitialize: the model time step and model start time is such that midnight does not correspond to a time step ending. This will cause issues with use of daily temperature forcings (and potentially other errors) throughout the simulation.", Options.noisy);
   }
+  //--check for invalid interhydro SBID
+  for(int p=0;p<_nInterHydro;p++)
+  {
+    CSubBasin *pSB=GetSubBasinByID(_pInterHydro[p]->SBID);
+    if (pSB==NULL){
+      WriteWarning("CModelInitialize: one or more intermediate hydrographs has an invalid SBID.",Options.noisy);
+    }
+    else{
+      if (_pInterHydro[p]->contrib_area>pSB->GetBasinArea()){
+        string warn="CModelInitialize: the intermediate hydrographs named"+to_string(_pInterHydro[p]->name)+" has an area greater than the area of its subbasin.";
+        WriteWarning(warn.c_str(),Options.noisy);
+      }
+    }
+  }
+
 }
 //////////////////////////////////////////////////////////////////
 /// \brief Initializes SB demand members AFTER RVC FILE READ

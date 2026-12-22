@@ -37,6 +37,7 @@ void RavenUnitTesting(const optStruct &Options)
   //TestDateStrings();
   //IncGammaLimit();
   //TestRandomSampling();
+  //TestFractionalUH();
 }
 /////////////////////////////////////////////////////////////////
 /// \brief Tests DateStringToTimeStruct() function

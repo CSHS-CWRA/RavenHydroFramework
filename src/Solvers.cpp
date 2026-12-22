@@ -27,7 +27,7 @@ void MassEnergyBalance( CModel            *pModel,
   int iTotalSWE,iGlacierMB;                    //total SWE index, glacier MB index
 
   int maxLatConns=0;
-  int maxConns=0;
+  int maxConns   =0;
   int maxTotConns=0;
 
   double             tstep;       //[d] timestep

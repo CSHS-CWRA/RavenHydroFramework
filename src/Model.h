@@ -20,7 +20,6 @@
 #include "SoilAndLandClasses.h"
 #include "SoilProfile.h"
 #include "ChannelXSect.h"
-#include "CustomOutput.h"
 #include "Reservoir.h"
 #include "Transport.h"
 #include "Diagnostics.h"
@@ -28,7 +27,6 @@
 #include "ModelEnsemble.h"
 #include "GroundwaterModel.h"
 #include "GWSWProcesses.h"
-#include "ChannelXSect.h"
 #include "Convolution.h"
 #include "DemandOptimization.h"
 
@@ -57,6 +55,16 @@ struct sv_over { // state variable override structure
     pTS=pT; kk=kk_in; sv_ind=i;
   }
   ~sv_over() {delete pTS;}
+};
+struct int_hydro  //intermediate hydrograph structure
+{
+  string    name;          //< name
+  long long SBID;          //< subbasin ID
+  double    alpha;         //< fractional distance along main reach (0: outlet, 1: inlet)
+  double    contrib_area;  //< local contributing area, in km2
+  int_hydro(string nam, long long ID, double alp, double ar){
+    name=nam; SBID=ID; alpha=alp; contrib_area=ar;
+  }
 };
 ////////////////////////////////////////////////////////////////////
 /// \brief Data abstraction for water surface model
@@ -192,15 +200,18 @@ private:/*------------------------------------------------------*/
   int         _currOutputTimeInd; ///< index of current output time
   const CHRUGroup *_pOutputGroup; ///< pointer to HRU group for which storage histories are written to file (or NULL)
 
+  int_hydro       **_pInterHydro; ///< pointer to array of intermediate hydrographs [size: _nInterHydro]
+  int               _nInterHydro; ///< size of array of intermediate hydrographs
+
   const optStruct   *_pOptStruct; ///< pointer to model options information
 
   //Blended PET/potential melt members
-  int              _PETBlends_N;       ///< Not the best place to store these rarely used members \todo : move to globals
-  evap_method     *_PETBlends_type;
-  double          *_PETBlends_wts;
-  int              _PotMeltBlends_N;
-  potmelt_method  *_PotMeltBlends_type;
-  double          *_PotMeltBlends_wts;
+  int                _PETBlends_N;       ///< Not the best place to store these rarely used members \todo : move to globals
+  evap_method       *_PETBlends_type;
+  double            *_PETBlends_wts;
+  int                _PotMeltBlends_N;
+  potmelt_method    *_PotMeltBlends_type;
+  double            *_PotMeltBlends_wts;
 
   //Parameter classes
   CLandUseClass    **_pLandUseClasses;     ///< array of pointers to land use classes
@@ -507,6 +518,8 @@ public:/*-------------------------------------------------------*/
 
   void    AddModelOutputTime        (const time_struct       &tt_out,
                                      const optStruct         &Options           );
+  void    AddIntermediateHydrograph (string name, const long long SBID, const double &apha, const double &area);
+
   void    SetLakeStorage            (const sv_type            SV,
                                      const int                lev               );//TMP?
   void    SetOutputGroup            (const CHRUGroup         *pOut              );
@@ -587,7 +600,7 @@ public:/*-------------------------------------------------------*/
                                        const int k,
                                        const double moved);//[mm] or [MJ/m2] or [mg]
   void        IncrementLatBalance     (const int j_star,
-                                       const double moved);//[mm] or [MJ/m2] or [mg]
+                                       const double moved);//[mm-km2] or [MJ/m2-km2/m2] or [mg-km2/m2]
   void        IncrementCumulInput     (const optStruct &Options, const time_struct &tt);
   void        IncrementCumOutflow     (const optStruct &Options, const time_struct &tt);
 

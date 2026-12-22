@@ -249,6 +249,12 @@ void CModel::WriteOutputFileHeaders(const optStruct &Options)
         }
       }
     }
+    for(p=0;p<_nInterHydro;p++)
+    {
+      if (GetSubBasinByID(_pInterHydro[p]->SBID)!=NULL){
+        _HYDRO<<","<<_pInterHydro[p]->name<<" [m3/s]";
+      }
+    }
     _HYDRO<<endl;
 
     //WaterLevels.csv
@@ -856,6 +862,21 @@ void CModel::WriteMinorOutput(const optStruct &Options,const time_struct &tt)
                 }
               }
             }
+          }
+        }
+        for(int p=0;p<_nInterHydro;p++)
+        {
+          double Q;
+          CSubBasin *pSB=GetSubBasinByID(_pInterHydro[p]->SBID);
+          if (pSB!=NULL){
+            if (_pInterHydro[p]->contrib_area<=0.0){
+              Q=pSB->GetPartIntegratedOutflow(_pInterHydro[p]->alpha,Options.timestep)/(Options.timestep*SEC_PER_DAY);
+            }
+            else {
+              Q=pSB->GetIntegratedLocalOutflow(Options.timestep)/(Options.timestep*SEC_PER_DAY);
+              Q*=_pInterHydro[p]->contrib_area/pSB->GetBasinArea();
+            }
+            _HYDRO<<","<<Q;
           }
         }
         _HYDRO<<endl;

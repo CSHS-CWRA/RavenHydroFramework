@@ -1,6 +1,6 @@
 /*----------------------------------------------------------------
 Raven Library Source Code
-Copyright (c) 2008-2025 the Raven Development Team
+Copyright (c) 2008-2026 the Raven Development Team
 ------------------------------------------------------------------
 CmvLatRedistribute (redistribute snow based on slope and snow SWE)
 ----------------------------------------------------------------*/
@@ -132,6 +132,10 @@ void CmvLatRedistribute::GetLateralExchange(const double *const *state_vars,
 
   for (int q = 0; q < _nLatConnections; q++)
   {
+
+    if (!pHRUs[_kFrom[q]]->IsEnabled()){continue;}
+    if (!pHRUs[_kTo  [q]]->IsEnabled()){continue;}
+
     double weight = _pLatConnect[q]->GetWeight();
 
     // Get the areas of both HRUs, slope and SWE from source HRU

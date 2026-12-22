@@ -74,12 +74,12 @@ void CmvLatEquilibrate::Initialize()
       {
         k=_pModel->GetSubBasin(p)->GetHRU(ks)->GetGlobalIndex();
         //find first HRU belonging to HRU group
-        if ((_pModel->IsInHRUGroup(k, HRUGrp)) && (kToSB == DOESNT_EXIST)) {
+        if ((_pModel->IsInHRUGroup(k, HRUGrp)) && (kToSB == DOESNT_EXIST) && (_pModel->GetHydroUnit(k)->IsEnabled()))  {
           kToSB = k; //first found is target HRU
           _Asum[p] += _pModel->GetHydroUnit(k)->GetArea();
         }
         //find other HRUs to make connections -creation only made if 2+ HRUs in same basin
-        else if (_pModel->IsInHRUGroup(k, HRUGrp) && (kToSB != DOESNT_EXIST)) {
+        else if (_pModel->IsInHRUGroup(k, HRUGrp) && (kToSB != DOESNT_EXIST) && (_pModel->GetHydroUnit(k)->IsEnabled()))  {
           kFrom[q]=k;
           kTo  [q]=kToSB;
           fromfound=true;
@@ -100,7 +100,7 @@ void CmvLatEquilibrate::Initialize()
     int kToSB=DOESNT_EXIST;
     _Asum[0] = 0;
     for(k=0;k<_pModel->GetNumHRUs();k++) {
-      if((_pModel->IsInHRUGroup(k,HRUGrp)) && (kToSB == DOESNT_EXIST)) {
+      if((_pModel->IsInHRUGroup(k,HRUGrp)) && (kToSB == DOESNT_EXIST) && (_pModel->GetHydroUnit(k)->IsEnabled()))  {
         kToSB=k; //first in group becomes aggregation target
         _Asum[0]+= _pModel->GetHydroUnit(k)->GetArea();
       }
@@ -109,7 +109,7 @@ void CmvLatEquilibrate::Initialize()
     //find 'from' HRUs to make connections
     for(k=0;k<_pModel->GetNumHRUs();k++)
     {
-      if(_pModel->IsInHRUGroup(k,HRUGrp) && (kToSB!=DOESNT_EXIST)) {
+      if(_pModel->IsInHRUGroup(k,HRUGrp) && (kToSB!=DOESNT_EXIST) && (_pModel->GetHydroUnit(k)->IsEnabled())) {
         kFrom[q]=k;
         kTo  [q]=kToSB;
         fromfound=true;

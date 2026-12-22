@@ -199,12 +199,12 @@ void CmvBlowingSnow::ApplyConstraints(const double      *state_vars,
 
 
 //////////////////////////////////////////////////////////////////
-/// \brief returns lateral blowing snow exchange rates ([mm-m2/day])
+/// \brief returns lateral blowing snow exchange rates ([mm-km2/day])
 /// \param **state_vars [in] 2D array of current state variables [nHRUs][nSVs]
 /// \param **pHRUs [in] array of pointers to HRUs
 /// \param &Options [in] Global model options information
 /// \param &tt [in] Specified point at time at which this accessing takes place
-/// \param *exchange_rates [out] Rate of loss from "from" compartment [mm-m2/day]
+/// \param *exchange_rates [out] Rate of loss from "from" compartment [mm-km2/day]
 //
 void CmvBlowingSnow::GetLateralExchange(const double * const     *state_vars, //array of all SVs for all HRUs, [k][i]
                                         const CHydroUnit * const *pHRUs,
@@ -300,7 +300,7 @@ g_debug_vars[pBasin->GetNumHRUs()]=sum;
           if (nn==nnn){
             kk=pBasin->GetHRU(nnn)->GetGlobalIndex();
             Afrom =pHRUs[kk]->GetArea();
-            exchange_rates[q]=state_vars[kk][iDrift]/Options.timestep*Afrom*1.0; //from k Drift to k SWE, mm-m2/d 
+            exchange_rates[q]=state_vars[kk][iDrift]/Options.timestep*Afrom*1.0; //from k Drift to k SWE, mm-km2/d 
             exchange_rates[nLatConn+q]=0.0;
           }
           else{

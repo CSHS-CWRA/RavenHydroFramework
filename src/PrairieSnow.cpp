@@ -625,12 +625,12 @@ double wt_average(const double &v1,const double &v2,const double &w1,const doubl
 }
 
 //////////////////////////////////////////////////////////////////
-/// \brief returns lateral blowing snow exchange rates ([mm-m2/day])
+/// \brief returns lateral blowing snow exchange rates ([mm-km2/day])
 /// \param **state_vars [in] 2D array of current state variables [nHRUs][nSVs]
 /// \param **pHRUs [in] array of pointers to HRUs
 /// \param &Options [in] Global model options information
 /// \param &tt [in] Specified point at time at which this accessing takes place
-/// \param *exchange_rates [out] Rate of loss from "from" compartment [mm-m2/day]
+/// \param *exchange_rates [out] Rate of loss from "from" compartment [mm-km2/day]
 //
 void CmvPrairieBlowingSnow::GetLateralExchange( const double * const     *state_vars, //array of all SVs for all HRUs, [k][i]
                                                 const CHydroUnit * const *pHRUs,
@@ -722,7 +722,7 @@ void CmvPrairieBlowingSnow::GetLateralExchange( const double * const     *state_
       for(int nn=0;nn<pBasin->GetNumHRUs();nn++)
       {
         int kk=pBasin->GetHRU(nn)->GetGlobalIndex();
-        exchange_rates[q]=(state_vars[kk][iDrift]*area_k/Options.timestep)*dist_k; //rate of loss from kk Drift to k SWE, mm-m2/d - should sub to added
+        exchange_rates[q]=(state_vars[kk][iDrift]*area_k/Options.timestep)*dist_k; //rate of loss from kk Drift to k SWE, mm-km2/d - should sub to added
         q++;
       }
       exchange_rates[_nDriftConnections      +k]=delta_snow_temp *area_k/Options.timestep; //self-transfer C-m2/d

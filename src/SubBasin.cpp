@@ -933,6 +933,123 @@ double CSubBasin::GetIntegratedOutflow(const double &tstep) const//[m3]
 
   return 0.5*(_aQout[_nSegments-1]+_QoutLast)*(tstep*SEC_PER_DAY); //integrated
 }
+
+//////////////////////////////////////////////////////////////////
+/// \brief Compute the shifted unit hydrograph.
+///
+/// \param UH [in]: discrete unit hydrograph for the full reach [size: N] sum(UH) = 1.
+/// \param N [in]: size of input/output unit hydrographs
+/// \param H [out]: modified unit hydrograph (memory must be allocated outside this routine) [size: N]
+/// \param alpha [in]: fraction of the reach length from downstream end(0 <= f <= 1)
+///
+/// returns unit hydrograph of size N at partial distance along reach
+/// much better than the unstable garbage AI solution proposed
+
+void fractionalUH(const double *UH, const int N, double *H, double alpha)
+{
+  if (H==NULL){
+    ExitGracefully("fractionalUH: unallocated memory of argument",RUNTIME_ERR);
+  }
+  
+  for (int i=0;i<N; i++){H[i]=0.0;}
+
+  if (alpha==1.0){H[0]=1.0; return;                         }//discrete impulse
+  if (alpha==0.0){for (int n=0;n<N;n++){H[n]=UH[n];} return;}//copy original
+
+  double sum=0;
+  double *t=new double[N+1];
+  double *G=new double[N+1];
+  for(int n=0;n<N; n++) { 
+    t[n]=(double)(n);
+    sum+=UH[n];
+    G[n]=sum;
+  }
+  t[N]=1e99;
+  G[N]=1.0;
+  sum=0.0;
+  for (int n = 0; n < N; n++)
+  {
+    H[n] = InterpolateCurve((double)(n+1)/(1-alpha),t,G,N+1,false)-
+           InterpolateCurve((double)(n  )/(1-alpha),t,G,N+1,false);
+    sum+=H[n];
+  }
+  //ensure things sum to 1.0
+  for (int i=0;i<N; i++){
+    H[i]=H[i]/sum;
+  }
+  delete [] t;
+  delete [] G;
+  return;
+}
+void TestFractionalUH(){
+  ofstream UHTEST;
+  UHTEST.open("fractional_UH.csv");
+  int N=10;
+
+  double UH[10] = {
+    0.02, 0.05, 0.10, 0.16, 0.20,
+    0.18, 0.13, 0.08, 0.05, 0.03
+  };
+
+  // Fractions of reach length
+  vector<double> alphas = {
+    1.0, 0.99, 0.95, 0.9, 0.8, 0.7, 0.6,
+    0.5, 0.4, 0.3, 0.2, 0.1, 0.0
+  };
+  UHTEST << fixed << setprecision(10);
+
+  double *H=new double[N];
+  // Write to CSV
+  UHTEST<<"alpha,";
+  for (int i = 0; i < N; i++)
+    {
+     UHTEST<<"step="<<i<<",";
+  }UHTEST<<endl;
+
+  for (int i = 0; i < alphas.size(); i++)
+  {
+    UHTEST<<alphas[i]<<",";
+    fractionalUH(UH,N,H,alphas[i]);
+    for(int n = 0; n < N; n++)
+    {
+      UHTEST<<H[n]<<",";
+    }
+    UHTEST<<endl;
+  }
+  delete [] H;
+  UHTEST.close();
+
+  ExitGracefully("TestFractionalUH",STUB);
+  return;
+}
+//////////////////////////////////////////////////////////////////
+/// \brief Returns total volume passing through location upstream of outlet over timestep [m^3]
+/// \note Should be called only at end of completed tstep
+/// \note used only for reporting in Hydrographs.csv
+/// \note only works for impulse-response type routing
+/// \return  total volume passing through location upstream of outlet over timestep [m^3]
+//
+double CSubBasin::GetPartIntegratedOutflow(const double &alpha, const double &tstep) const//[m3]
+{
+  double Q=0.0;
+  
+  if (_nQinHist>0){ //non-headwater basin
+    double *tmpUH=new double [_nQinHist];
+    fractionalUH(_aRouteHydro,_nQinHist,tmpUH,alpha);
+    for (int n=0;n<_nQinHist;n++){
+      Q+=0.5*_aRouteHydro[n]*_aQinHist[n];
+      if (n<_nQinHist-1){
+        Q+=0.5*_aRouteHydro[n]*_aQinHist[n+1]; //last time step's flows
+      }
+    }
+    delete[] tmpUH;
+  }
+  Q*=(tstep*SEC_PER_DAY); //actually instantaneous, not integrated
+
+  Q+=(1.0-alpha)*GetIntegratedLocalOutflow(tstep);
+  
+  return Q; //integrated
+}
 //////////////////////////////////////////////////////////////////
 /// \brief Returns total volume lost from main reach to reservoir over timestep [m^3]
 /// \note Should be called only at end of completed tstep

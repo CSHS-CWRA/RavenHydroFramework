@@ -89,7 +89,7 @@ void CmvLatAdvection::GetParticipatingParamList(string  *aP,class_type *aPC,int 
 /// \param **pHRUs [in] array of pointers to HRUs
 /// \param &Options [in] Global model options information
 /// \param &tt [in] Current model time
-/// \param *exchange_rates [out] Rate of loss from "from" compartment [mg/day]
+/// \param *exchange_rates [out] Rate of loss from "from" compartment [mg/day] (technically in mg/day*km2/m2 - this resolves itself)
 //
 void   CmvLatAdvection::GetLateralExchange(const double * const *state_vars, //array of all SVs for all HRUs, [k][i]
                                             const CHydroUnit * const *pHRUs,
@@ -129,7 +129,7 @@ void   CmvLatAdvection::GetLateralExchange(const double * const *state_vars, //a
     Afrom     =pHRUs[kFrom]->GetArea();
     Ato       =pHRUs[kTo  ]->GetArea();
 
-    Q[q]=pModel->GetLatFlow(qs,Options); //volumetric flow [mm-m2/d]
+    Q[q]=pModel->GetLatFlow(qs,Options); //volumetric flow [mm-km2/d]
 
     sv[kFrom][iFromWater]+=Q[q]*tstep/Afrom;//reverse determination of state variable history (i.e., rewinding flow calculations)
     sv[kTo  ][iToWater  ]-=Q[q]*tstep/Ato;
@@ -170,7 +170,7 @@ void   CmvLatAdvection::GetLateralExchange(const double * const *state_vars, //a
     exchange_rates[q]=0.0;
     if(vol>1e-6) //note: otherwise Q should generally be constrained to be <vol/tstep & 0.0<rates[q]<(m/tstep/Rf)
     {
-      exchange_rates[q]=(Q[q])*mass/vol*corr; //[mm-m2/d]*[mg/m2]/[mm]=[mg/d]
+      exchange_rates[q]=(Q[q])*mass/vol*corr; //[mm-m2/d]*[mg/m2]/[mm]=[mg/d] 
 
       ExitGracefullyIf(mass<-1e-9,"CmvLatAdvection - negative mass",RUNTIME_ERR);
       if(fabs(exchange_rates[q])>Asource*mass/tstep) { exchange_rates[q]=(Q[q]/fabs(Q[q]))*Asource*mass/tstep; }//emptying out compartment

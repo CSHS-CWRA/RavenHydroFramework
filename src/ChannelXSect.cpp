@@ -1,6 +1,6 @@
 /*----------------------------------------------------------------
   Raven Library Source Code
-  Copyright (c) 2008-2025 the Raven Development Team
+  Copyright (c) 2008-2026 the Raven Development Team
   ----------------------------------------------------------------*/
 #include "ChannelXSect.h"
 void TestManningsInfluence(const CChannelXSect *pChan,const double &Qref);
@@ -161,7 +161,7 @@ CChannelXSect::CChannelXSect(const string  name,          //constructor for trap
     if (i==_nPoints-1){h=20;}//m
     _aStage   [i]=bottom_elev+h;
     _aTopWidth[i]=bottom_w+2.0*sidewall_ratio*h;
-    _aXArea   [i]=(bottom_w+sidewall_ratio)*h;
+    _aXArea   [i]=(bottom_w+sidewall_ratio*h)*h;
     _aPerim   [i]=bottom_w+2*sqrt(h*h*(1+sidewall_ratio*sidewall_ratio));
     _aQ       [i]=sqrt(_bedslope)*_aXArea[i]*pow(_aXArea[i]/_aPerim[i],2.0/3.0)/_min_mannings;
   }

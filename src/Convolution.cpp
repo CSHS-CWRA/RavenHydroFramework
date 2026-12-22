@@ -108,53 +108,38 @@ double CmvConvolution::LocalCumulDist(const double& t, const CHydroUnit* pHRU) c
   return 1.0;
 }
 //////////////////////////////////////////////////////////////////
-/// \brief generates unit hydrograph, returns array UH and size N
+/// \brief returns duration of the unit hydrograph [d] 
 //
-void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optStruct &Options, double *aUnitHydro, int &interval, int &N) const
+double CmvConvolution::UHDuration(const CHydroUnit *pHRU) const
+{
+  const surface_struct *S=pHRU->GetSurfaceProps();
+  double max_time(0);
+  if      (_type==CONVOL_GR4J_1 ){max_time=  S->GR4J_x4;}
+  else if (_type==CONVOL_GR4J_2 ){max_time=2*S->GR4J_x4;}
+  else if (_type==CONVOL_GAMMA  ){max_time=5*pow(S->gamma_shape ,0.6)/S->gamma_scale; } /*empirical estimate of tail, done in-house @UW*/
+  else if (_type==CONVOL_GAMMA_2){max_time=5*pow(S->gamma_shape2,0.6)/S->gamma_scale2;}
+  ExitGracefullyIf(max_time<=0.0,"CmvConvolution::UHDuration: negative or zero duration of unit hydrograph (bad GR4J_x4, or GAMMA_SHAPE/GAMMA_SCALE)",BAD_DATA);
+  return max_time;
+}
+
+//////////////////////////////////////////////////////////////////
+/// \brief generates unit hydrograph for the classic mode (one store per time step), returns array UH and size N
+//
+void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optStruct &Options, double *aUnitHydro, int &N) const
 {
   //generates unit hydrograph based upon HRU parameters
   //(called every timestep because it is potentially different in every HRU)
   double tstep=Options.timestep;
-  double max_time(0);
-
-  if (_type==CONVOL_GR4J_1)
-  {
-    double x4=pHRU->GetSurfaceProps()->GR4J_x4;
-    max_time=x4;
-  }
-  else if (_type==CONVOL_GR4J_2){
-    double x4=pHRU->GetSurfaceProps()->GR4J_x4;
-    max_time=2*x4;
-  }
-  else if(_type==CONVOL_GAMMA){
-    double alpha=pHRU->GetSurfaceProps()->gamma_shape;
-    double beta =pHRU->GetSurfaceProps()->gamma_scale;
-    max_time=5*pow(alpha,0.6)/beta; /*empirical estimate of tail, done in-house @UW*/
-  }
-  else if(_type==CONVOL_GAMMA_2){
-    double alpha=pHRU->GetSurfaceProps()->gamma_shape2;
-    double beta =pHRU->GetSurfaceProps()->gamma_scale2;
-    max_time=5*pow(alpha,0.6)/beta;
-  }
-  ExitGracefullyIf(max_time<=0.0,"CmvConvolution::GenerateUnitHydrograph: negative or zero duration of unit hydrograph (bad GR4J_x4, or GAMMA_SHAPE/GAMMA_SCALE)",BAD_DATA);
+  double max_time=UHDuration(pHRU);
 
   //size unit hydrograph array
-  if (!_smartmode){
-    if ((!_truncWarned) && (MAX_CONVOL_STORES*tstep<max_time)){
-      string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep) +" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently +to_string(MAX_CONVOL_STORES)+ time steps.";
-      WriteWarning(warn.c_str(),Options.noisy);
-      _truncWarned=true;
-    }
-    max_time=min(MAX_CONVOL_STORES*tstep,max_time); //must truncate
+  if ((!_truncWarned) && (MAX_CONVOL_STORES*tstep<max_time)){
+    string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep)+" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently "+to_string(MAX_CONVOL_STORES)+" time steps.";
+    WriteWarning(warn.c_str(),Options.noisy);
+    _truncWarned=true;
   }
-  else {
-    if ((!_truncWarned) && (BIGGEST_UH*tstep<max_time)) {
-      string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(MAX_CONVOL_STORES*tstep) +" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum time history for convolution is currently +to_string(BIGGEST_UH)+ time steps.";
-      WriteWarning(warn.c_str(),Options.noisy);
-      _truncWarned=true;
-    }
-    max_time=min(BIGGEST_UH*tstep,max_time); //must truncate
-  }
+  max_time=min(MAX_CONVOL_STORES*tstep,max_time); //must truncate
+
   N=(int)(ceil(max_time/tstep));
   if (N==0){N=1;}
 
@@ -164,8 +149,8 @@ void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optS
     aUnitHydro[n]=LocalCumulDist((n+1)*tstep,pHRU)-sum;
     sum+=aUnitHydro[n];
   }
-  if (!_smartmode){interval=1;                                 }
-  else            {interval=(int)(ceil(N/MAX_CONVOL_STORES))+1;}
+  //if (!_smartmode){interval=1;                                 }
+  //else            {interval=(int)(ceil(N/MAX_CONVOL_STORES))+1;}
 
   ExitGracefullyIf(sum==0.0,"CmvConvolution::GenerateUnitHydrograph: bad unit hydrograph constructed",RUNTIME_ERR);
 
@@ -173,6 +158,57 @@ void   CmvConvolution::GenerateUnitHydrograph(const CHydroUnit *pHRU, const optS
   for (int n=0;n<N;n++){aUnitHydro[n]/=sum;}
 
 }
+//////////////////////////////////////////////////////////////////
+/// \brief smart mode: cumulative unit hydrograph and its prefix sums, cached by type parameters and time step
+/// \details H[a] = fraction released before age a (time steps since the input; H[0]=0, H[N]=1);
+///          P[a] = sum of H[j] for j<a, so that block averages of the unit hydrograph cost O(1)
+//
+const conv_kernel &CmvConvolution::GetKernel(const CHydroUnit *pHRU, const optStruct &Options) const
+{
+  double tstep=Options.timestep;
+  const surface_struct *S=pHRU->GetSurfaceProps();
+
+  vector<double> key;
+  if      ((_type==CONVOL_GR4J_1) || (_type==CONVOL_GR4J_2)){key={S->GR4J_x4,0.0,tstep};}
+  else if (_type==CONVOL_GAMMA_2)                           {key={S->gamma_shape2,S->gamma_scale2,tstep};}
+  else                                                      {key={S->gamma_shape ,S->gamma_scale ,tstep};}
+  map<vector<double>,conv_kernel>::const_iterator it=_kernels.find(key);
+  if (it!=_kernels.end()){return it->second;}
+
+  double max_time=UHDuration(pHRU);
+  if ((!_truncWarned) && (BIGGEST_UH*tstep<max_time)){
+    string warn="Convolution unit hydrograph has been truncated from "+to_string(max_time)+" days to "+to_string(BIGGEST_UH*tstep)+" days in HRU "+to_string(pHRU->GetHRUID())+". The maximum length of a unit hydrograph is currently "+to_string(BIGGEST_UH)+" time steps.";
+    WriteWarning(warn.c_str(),Options.noisy);
+    _truncWarned=true;
+  }
+  max_time=min(BIGGEST_UH*tstep,max_time); //must truncate
+
+  conv_kernel K;
+  K.N=max((int)(ceil(max_time/tstep)),1);
+  K.H.assign(K.N+1,0.0);
+  for (int a=1;a<=K.N;a++){K.H[a]=LocalCumulDist(a*tstep,pHRU);}
+  ExitGracefullyIf(K.H[K.N]<=0.0,"CmvConvolution::GetKernel: bad unit hydrograph constructed",RUNTIME_ERR);
+  for (int a=1;a<=K.N;a++){K.H[a]=min(K.H[a]/K.H[K.N],1.0);} //normalize: unit hydrograph sums to 1
+  K.P.assign(K.N+2,0.0);
+  for (int a=1;a<=K.N+1;a++){K.P[a]=K.P[a-1]+K.H[a-1];}
+  return _kernels.insert(make_pair(key,K)).first->second;
+}
+//////////////////////////////////////////////////////////////////
+/// \brief smart mode: H(a) and P(a)=sum of H(j) for j<a at any integer age a (H=0 before, H=1 after the hydrograph)
+//
+static double CumUH(const conv_kernel &k,const int a)
+{
+  if (a<=0  ){return 0.0;}
+  if (a>=k.N){return 1.0;}
+  return k.H[a];
+}
+static double SumCumUH(const conv_kernel &k,const int a)
+{
+  if (a<=0    ){return 0.0;}
+  if (a<=k.N+1){return k.P[a];}
+  return k.P[k.N+1]+(double)(a-k.N-1);
+}
+ 
 
 //////////////////////////////////////////////////////////////////
 /// \brief Returns participating parameter list
@@ -253,11 +289,6 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
   double TS_old;
   double tstep=Options.timestep;
   static double S         [MAX_CONVOL_STORES];
-  static double aUnitHydro[BIGGEST_UH];
-  int interval;
-  int N =0; //number of terms in Unit hydrograph
-
-  GenerateUnitHydrograph(pHRU,Options,&aUnitHydro[0],interval,N); //THIS IS SLOW!!
 
   //Calculate S[0] as change in convolution total storage
   TS_old=state_vars[iFrom[2*_nStores]]; //total storage after water added to convol stores earlier in process list
@@ -275,7 +306,12 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
   //outflow from convolution storage
   double orig_storage_i;
   double sumrem;
-  if (!_smartmode){ //potentially truncated - one store for each time step  
+  if (!_smartmode) //potentially truncated - one store for each time step  
+  {
+     static double aUnitHydro[MAX_CONVOL_STORES];
+     int N =0; //number of terms in Unit hydrograph
+     GenerateUnitHydrograph(pHRU,Options,&aUnitHydro[0],N); //THIS IS SLOW!!
+
     //usually, we just would do Q=sum UH(n)*R(t-n), but we store depleted R (actual storage) rather than original inputs
     sumrem=1.0;
     for (i=0; i<N; i++)
@@ -304,42 +340,55 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
     for (i=0; i<N; i++){TS_new+=S[i];}
     rates[2*_nStores]=(TS_new-TS_old)/tstep;
   }
-  else {
-    //SMARTMODE - stores convolution water in interval*dt historical storages
-    int iIncrem=pModel->GetStateVarIndex(CONV_INCREM);
-    int nshift=(int)(state_vars[iIncrem])+1; //nshift goes from one to increment - current number of time steps in of CONV_STOR[0]
+  else 
+  {
+    //Claude-generated smart mode option, contributed by N. Schuetze, cleaned by JRC
+    //SMART MODE: each of the _nStores stores holds one store containing interval time steps of input history
+    //CONV_STOR[0] is the open store. 
+    //Inputs are assumed to be spread evenly over the interval steps of their store, so a store releases the
+    //store-averaged unit hydrograph g(a)=(H(a+1)-H(a-interval+1))/interval at age a of its first input. 
 
-    sumrem=1.0;
-    int n=0; //counter through UH
-    for (i=0; i<_nStores; i++) // N can be as large as neeeded
-    {
-      if (sumrem<REAL_SMALL){orig_storage_i=0.0;}
-      else                  {orig_storage_i=S[i]/sumrem;}
- 
-      //figure out index of store 
-      if (n<nshift){
-        for (int nn=0;nn<nshift;nn++){
-          rates[i+1]+=aUnitHydro[n]*orig_storage_i/tstep; //water released to target store from internal store
-          sumrem-=aUnitHydro[n];
-          n++;
-          if(nn==N) { break; } //end of hydrograph
-        }
-      }
-      else {
-        for (int nn=0; nn<interval;nn++){
-          rates[i+1]+=aUnitHydro[n]*orig_storage_i/tstep; //water released to target store from internal store
-          sumrem-=aUnitHydro[n];
-          n++;
-          if (nn==N){break;} //end of hydrograph
-        }
-      }
-      S[i]-=rates[i+1]*tstep;
-    }//sumrem should ==0 at end, so should S[N-1]
+    const conv_kernel &uh=GetKernel(pHRU,Options);
+
+    const int interval=max(1,(int)(ceil((double)(uh.N)/(double)(_nStores-1)))); 
+
+    int nshift;                                                              
+    nshift=(int)(floor(state_vars[iFrom[2*_nStores+1]]+0.5))+1;     //CONV_INCREM
+    nshift=max(1,min(nshift,interval));
+
+    double newwater=max(TS_old-sum,0.0); //water added to convolution earlier this time step
+    double released,r,q;
+
+    //CONV_STOR[0]: the new water leaves with h(0)=H(1); the nshift-1 earlier inputs of the block have ages 1..nshift-1 time steps
+    released=newwater*CumUH(uh,1);
+    double older=S[0]-newwater;
+    if ((nshift>1) && (older>0.0)){
+      r=    (CumUH   (uh,nshift)-CumUH   (uh,1))/(nshift-1);
+      q=1.0-(SumCumUH(uh,nshift)-SumCumUH(uh,1))/(nshift-1);
+      if (q>REAL_SMALL){released+=older*min(r/q,1.0);}
+      else             {released+=older;}
+    }
+    released=min(max(released,0.0),max(S[0],0.0));
+    rates[1]=released/tstep;
+    S[0]-=released;
+
+    //CONV_STOR[>0]: first input of store i has age a=i*interval+nshift-1, its inputs have ages a-interval+1..a
+    for (i=1; i<_nStores; i++)
+     {
+      if (S[i]<=0.0){continue;}
+      int a=i*interval+nshift-1;
+      r=    (CumUH   (uh,a+1)-CumUH   (uh,a-interval+1))/interval;
+      q=1.0-(SumCumUH(uh,a+1)-SumCumUH(uh,a-interval+1))/interval;
+      if (q>REAL_SMALL){released=S[i]*min(r/q,1.0);}//block past the end of the unit hydrograph: release the rest
+      else             {released=S[i];}
+      rates[i+1]=released/tstep;
+      S[i]-=released;
+    }
 
     //time shift convolution history
     if (nshift==interval){
       double move;
-      for (i=_nStores-2; i>=0; i--)
+      for(i=_nStores-2; i>=0; i--)
       {
         move=S[i];
         rates[_nStores+i+1]=move/tstep;
@@ -351,17 +400,12 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
     double TS_new=0;
     for (i=0; i<_nStores; i++){TS_new+=S[i];}
     rates[2*_nStores]=(TS_new-TS_old)/tstep;
-
-    //update nshift
-    if (nshift==interval){
-      //nshift=1;
-      rates[2*_nStores+1]=-((double)(interval-1))/Options.timestep;
-    }
-    else {
-      //nshift++;
-      rates[2*_nStores+1]=+1.0/Options.timestep;
-    }
+ 
+    //update step counter of the open store (state nshift-1 -> nshift, or back to 0 after the shift)
+    if (nshift==interval){rates[2*_nStores+1]=-((double)(nshift-1))/tstep;}
+    else                 {rates[2*_nStores+1]=+1.0/tstep;}
   }
+
 }
 
 //////////////////////////////////////////////////////////////////

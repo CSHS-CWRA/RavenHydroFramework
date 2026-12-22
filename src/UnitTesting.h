@@ -27,4 +27,5 @@ void TestWetBulbTemps();
 void TestDateStrings();
 void IncGammaLimit();
 void TestRandomSampling();
+void TestFractionalUH();
 #endif

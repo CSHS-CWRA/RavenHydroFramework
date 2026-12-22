@@ -50,6 +50,10 @@ CModel::CModel(const int        nsoillayers,
   _nAllChannelXSects = 0;   _pAllChannelXSects = NULL;
   _nConvVariables = 0;
 
+  _nInterHydro = 0;     _pInterHydro = NULL;
+  _nCustomTables = 0;   _pCustomTables = NULL;
+
+  _nLatFlowProcesses=0; 
   _nTotalConnections=0;
   _nTotalLatConnections=0;
 
@@ -208,6 +212,8 @@ CModel::~CModel()
   }
   delete [] _pPerturbations;
 
+  delete [] _pCustomTables;  _pCustomTables=NULL;
+  delete [] _pInterHydro;    _pInterHydro=NULL;
   delete [] _aStateVarType;  _aStateVarType=NULL;
   delete [] _aStateVarLayer; _aStateVarLayer=NULL;
   delete [] _aSubBasinOrder; _aSubBasinOrder=NULL;
@@ -881,7 +887,7 @@ double CModel::GetConcentration(const int k, const int i) const
 }
 
 //////////////////////////////////////////////////////////////////
-/// \brief Returns current mass/energy flow (mm-m2/d, MJ/d, mg/d) between two storage compartments iFrom and iTo
+/// \brief Returns current mass/energy flow (mm-km2/d, MJ/d, mg/d) between two storage compartments iFrom and iTo
 /// \details required for advective transport processes
 /// \param k [in] HRU index
 /// \param qs [in] global index of process connection (i.e., q*)
@@ -907,27 +913,34 @@ double CModel::GetCumulativeFlux(const int k, const int i, const bool to) const
   ExitGracefullyIf((k<0) || (k>=_nHydroUnits),"CModel::GetCumulativeFlux: bad HRU index",RUNTIME_ERR);
   ExitGracefullyIf((i<0) || (i>=_nStateVars),"CModel::GetCumulativeFlux: bad state var index",RUNTIME_ERR);
 #endif
-  int js=0;
   double sum=0;
   double area=_pHydroUnits[k]->GetArea();
-  int jss=0;
+  int nConn,nLatConn;
   for(int j = 0; j < _nProcesses; j++)
   {
-    for(int q = 0; q < _pProcesses[j]->GetNumConnections(); q++)//each process may have multiple connections
+    nConn=_pProcesses[j]->GetNumConnections();
+
+    const int *indices;
+    if (to){ indices= _pProcesses[j]->GetToIndices();}
+    else   { indices= _pProcesses[j]->GetFromIndices();}
+
+    for(int q = 0; q < nConn; q++)//each process may have multiple connections
     {
-      if(( to) && (_pProcesses[j]->GetToIndices()[q]   == i)){ sum+=_aCumulativeBal[k][js]; }
-      if((!to) && (_pProcesses[j]->GetFromIndices()[q] == i)){ sum+=_aCumulativeBal[k][js]; }
-      js++;
+      if(indices[q]==i){ sum+=_aCumulativeBal[k][q]; }
     }
 
-    if(_pProcesses[j]->GetNumLatConnections()>0)
+    nLatConn=_pProcesses[j]->GetNumLatConnections();
+    if(nLatConn>0)
     {
       CLateralExchangeProcessABC *pProc=(CLateralExchangeProcessABC*)_pProcesses[j];
-      for(int q = 0; q < _pProcesses[j]->GetNumLatConnections(); q++)//each process may have multiple connections
+      if(to) { indices= pProc->GetToHRUIndices(); }
+      else   { indices= pProc->GetFromHRUIndices(); }
+
+      const int *latIndices=to ? pProc->GetLateralToIndices() : pProc->GetLateralFromIndices();
+
+      for(int q = 0; q < nLatConn; q++)//each process may have multiple connections
       {
-        if(( to) && (pProc->GetToHRUIndices()[q]  ==k) && (pProc->GetLateralToIndices()[q]  ==i)){sum+=_aCumulativeLatBal[jss]/area; }
-        if((!to) && (pProc->GetFromHRUIndices()[q]==k) && (pProc->GetLateralFromIndices()[q]==i)){sum+=_aCumulativeLatBal[jss]/area; }
-        jss++;
+        if ((indices[q]==k) && (latIndices[q]==i)){sum+=_aCumulativeLatBal[q]/area; }
       }
     }
   }
@@ -1617,6 +1630,20 @@ void CModel::AddModelOutputTime   (const time_struct &tt_out, const optStruct &O
   delete [] _aOutputTimes;
   _aOutputTimes=tmpOut;
   _nOutputTimes++;
+}
+//////////////////////////////////////////////////////////////////
+/// \brief Adds intermediate hydrograph to model
+///
+/// \param name - name of hydrograph location
+/// \param SBID subbasin ID
+/// \param alpha - pct along reach from downstream end [0..1]
+/// \param area - contrib area [km2], or <=0.0 if alpha term is to be used
+//
+void CModel::AddIntermediateHydrograph (string name,const long long SBID, const double &alpha, const double &area)
+{
+  int_hydro *pInterHydro=new int_hydro(name,SBID,alpha,area);
+  if (!DynArrayAppend((void**&)(_pInterHydro),(void*)(pInterHydro),_nInterHydro)){
+    ExitGracefully("CModel::AddIntermediateHydrograph: adding NULL intermediate hydro",BAD_DATA);}
 }
 
 //////////////////////////////////////////////////////////////////
@@ -2533,10 +2560,10 @@ void CModel::IncrementBalance(const int    q_star,
 /// \note  called from main solver
 ///
 /// \param jss [in] Integer index of hydrologic lateral process connection
-/// \param moved [in] Double amount balance is to be incremented [mm-m2] or [MJ] or [mg]
+/// \param moved [in] Double amount balance is to be incremented [mm-km2] or [MJ-km2/m2] or [mg-km2/m2]
 //
 void CModel::IncrementLatBalance( const int jss,
-                                  const double moved)//[mm-m2] or [MJ]
+                                  const double moved)//[mm-km2] or [MJ-km2/m2]
 {
   _aCumulativeLatBal[jss]+=moved;
   _aFlowLatBal      [jss]=moved;
@@ -3334,7 +3361,7 @@ bool CModel::ApplyProcess ( const int          j,                    //process i
 /// \param *iFrom   [in] Array (size: nLatConnections)  of Indices of state variable losing mass or energy
 /// \param *iTo     [in] Array (size: nLatConnections)  of indices of state variable gaining mass or energy
 /// \param &nConnections [out] Number of connections between storage units/state vars
-/// \param *exchange_rates [out] Double array (size: nConnections) of loss/gain rates of water [mm-m2/d], mass [mg/d], and/or energy [MJ/d]
+/// \param *exchange_rates [out] Double array (size: nConnections) of loss/gain rates of water [mm-km2/d], mass [mg/d-km2/m2], and/or energy [MJ/d-km2/m2]
 /// \return returns false if this process doesn't apply to this HRU, true otherwise
 //
 bool CModel::ApplyLateralProcess( const int          j,
@@ -3368,11 +3395,7 @@ bool CModel::ApplyLateralProcess( const int          j,
     kTo  [q]=pLatProc->GetToHRUIndices()[q];
     exchange_rates[q]=0.0;
   }
-  for(int q=0;q<nLatConnections;q++)
-  {
-    if(!_pHydroUnits[kFrom[q]]->IsEnabled()) { return false; }
-    if(!_pHydroUnits[kTo  [q]]->IsEnabled()) { return false; } //ALL participating HRUs must be enabled to apply
-  }
+
   pLatProc->GetLateralExchange(state_vars,_pHydroUnits,Options,tt,exchange_rates);
 
   return true;

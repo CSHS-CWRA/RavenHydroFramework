@@ -1,6 +1,6 @@
 /*----------------------------------------------------------------
   Raven Library Source Code
-  Copyright (c) 2008-2017 the Raven Development Team
+  Copyright (c) 2008-2026 the Raven Development Team
   ------------------------------------------------------------------
   LatFlush (abstract move of all water from one compartment in one HRU to another in another HRU)
   ----------------------------------------------------------------*/
@@ -76,6 +76,7 @@ void CmvLatFlush::Initialize()
         for(int ks=0; ks<_pModel->GetSubBasin(p)->GetNumHRUs(); ks++) //sources
         {
           k1=_pModel->GetSubBasin(p)->GetHRU(ks)->GetGlobalIndex();
+		  if (!_pModel->GetHydroUnit(k1)->IsEnabled()){continue;}
           Asum=0.0;
           nRecipients=0;
           if (fromHRUGrp->IsInGroup(k1)) {
@@ -83,7 +84,7 @@ void CmvLatFlush::Initialize()
             for(int ks2=0; ks2<_pModel->GetSubBasin(p)->GetNumHRUs(); ks2++) //recipients
             {
               k2=_pModel->GetSubBasin(p)->GetHRU(ks2)->GetGlobalIndex();
-
+              if (!_pModel->GetHydroUnit(k2)->IsEnabled()){continue;}
               if (toHRUGrp->IsInGroup(k2))
               {
                 if (k1!=k2)
@@ -141,7 +142,7 @@ void CmvLatFlush::Initialize()
       //find 'from' HRUs to make connections
     for(k=0;k<_pModel->GetNumHRUs();k++)
     {
-      if (fromHRUGrp->IsInGroup(k) && (kToSB!=DOESNT_EXIST) && _pModel->GetHydroUnit(k)->IsEnabled()) {
+      if (fromHRUGrp->IsInGroup(k) && (kToSB!=DOESNT_EXIST) && (_pModel->GetHydroUnit(k)->IsEnabled())) {
         //dynamically allocate memory
         int    *tmpT=new int    [q+1]; for (int i=0;i<q;i++){tmpT[i]= kTo  [i];}delete [] kTo;    kTo  =tmpT; ExitGracefullyIf(kTo   == NULL, "LatFLush::Initialize (1a)",OUT_OF_MEMORY);
         int    *tmpF=new int    [q+1]; for (int i=0;i<q;i++){tmpF[i]= kFrom[i];}delete [] kFrom;  kFrom=tmpF; ExitGracefullyIf(kFrom == NULL, "LatFLush::Initialize (1b)",OUT_OF_MEMORY);
@@ -228,7 +229,7 @@ void CmvLatFlush::GetLateralExchange( const double * const     *state_vars, //ar
       //cout<<" Lat Flush "<<q<<" kFrom: "<<_kFrom[q]<<" "<<_kTo[q] <<" iFrom: "<<_iFromLat[q]<<" "<< mult << " " << _aFrac[q] << " " << stor << endl;
     }
 
-    exchange_rates[q]=max(mult*stor,0.0)/Options.timestep*Afrom*_aFrac[q]; //[mm-m2/d]
+    exchange_rates[q]=max(mult*stor,0.0)/Options.timestep*Afrom*_aFrac[q]; //[mm-km2/d]
     exchange_rates[q]=min(exchange_rates[q],max_rate); //constrains so that it does not overfill receiving compartment
   }
 }

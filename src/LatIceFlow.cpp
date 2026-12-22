@@ -191,7 +191,7 @@ void CmvLatIceFlow::GetLateralExchange(const double *const *state_vars,
   double gelev_from,gelev_to; //ground elevation, [masl]
   double Hfrom,Hto;           //Glacier ice thickness [m]
 
-  const double A=2.4e-24;     //Pa^-3/s^-1, from Cuffey and Paterson (2010)
+  const double A=2.4e-24;     //Pa^-3 s^-1, from Cuffey and Paterson (2010)
   const int    n=3;           //Glen's flow law exponent
   double distance,slope,H,velocity,surf_grad,width;
 
@@ -205,51 +205,61 @@ void CmvLatIceFlow::GetLateralExchange(const double *const *state_vars,
 
   for(int q=0; q<_nLatConnections; q++)
   {
-    stor_from =stor[_kFrom[q]];
-    stor_to   =stor[_kTo  [q]];
+    if (!pHRUs[_kFrom[q]]->IsEnabled()){continue;}
+    if (!pHRUs[_kTo  [q]]->IsEnabled()){continue;}
 
+    stor_from =stor [_kFrom[q]];
+    stor_to   =stor [_kTo  [q]];
     Afrom     =pHRUs[_kFrom[q]]->GetArea();
     Ato       =pHRUs[_kTo  [q]]->GetArea();
     elev_from =pHRUs[_kFrom[q]]->GetElevation();
     elev_to   =pHRUs[_kTo  [q]]->GetElevation();
-    gelev_from=elev_from-_aInitGlacierHeight[_kFrom[q]]/MM_PER_METER;
+    gelev_from=elev_from-_aInitGlacierHeight[_kFrom[q]]/MM_PER_METER; //estimate of bottom of glacier height
     gelev_to  =elev_to  -_aInitGlacierHeight[_kTo  [q]]/MM_PER_METER;
-    Hfrom     =stor_from/MM_PER_METER*(DENSITY_WATER/DENSITY_ICE);
+    Hfrom     =stor_from/MM_PER_METER*(DENSITY_WATER/DENSITY_ICE);    //height, in m
     Hto       =stor_to  /MM_PER_METER*(DENSITY_WATER/DENSITY_ICE);
 
-    distance=_pLatConnect[q]->GetWeight();
+    distance=_pLatConnect[q]->GetWeight(); //distance between centroids, in m
 
-    surf_grad=((Hto+gelev_to)-(Hfrom+gelev_from))/distance;
+    surf_grad=((Hto+gelev_to)-(Hfrom+gelev_from))/distance; //[m/m]
 
-    //slope=(gelev_from-gelev_to)/distance; //bottom surface slope
-    slope=surf_grad; //if interpreted as surface gradient (JRC: I think this is appropriate interpretation)
+    slope=surf_grad;
 
-    if (surf_grad<0){H=Hfrom;}
-    else            {H=Hto;  }
-    //H=0.5*(Hfrom+Hto); //alternative option
+    if (slope>0){slope=min(slope, 0.3);} //restriction 
+    else        {slope=max(slope,-0.3);}
 
-    width=0.5*(Afrom+Ato)/distance;
+    //if (surf_grad<0){H=Hfrom;}else{H=Hto;  }
+    H=0.5*(Hfrom+Hto); //alternative option
 
-    velocity = ((2*A)/(n+2))*pow(DENSITY_ICE*GRAVITY*fabs(slope),n)*pow(H,n+1); //[m/s]
-    velocity*=SEC_PER_DAY; //[m/d]
+    //width, in m
+    width=0.5*(Afrom+Ato)/(distance/M_PER_KM);       //[km] assumes roughly equal sized rectangles
+    width=min(min(width,2*sqrt(Afrom)),2*sqrt(Ato)); //[km] handles largely disproportionate areas
+    width*=M_PER_KM;                                 //[m]
 
-    if (slope!=0.0){
-      velocity*=(-slope)/fabs(slope); //to get direction of flow right (opposite gradient)
-    }
+    velocity = ((2*A)/(n+2))*pow(DENSITY_ICE*GRAVITY*fabs(slope),n)*pow(H,n+1)*SEC_PER_DAY; //[m/d]
 
-    //cout<<"velocity: "<<velocity<<" m/d fl:"<<distance<<" m "<<surf_grad<<" m/m H:"<<H<<" m"<<_aInitGlacierHeight[_kFrom[q]]<<" "<<_aInitGlacierHeight[_kTo[q]]<<" "<<elev_from<<" "<<elev_to<<endl;
+    if (slope!=0.0){velocity*=(-slope)/fabs(slope);} //to get direction of flow right (opposite gradient)
 
-    //cout<<" velcalc: v:"<<velocity<<" w:"<<width<<" H:"<<H<<" "<<velocity*width*H*MM_PER_METER<< " "<<len_from<<" "<<len_to<<" "<<slope<<endl;
+    exchange_rates[q]=velocity*width*H*MM_PER_METER; //[mm-km2/d]
 
-    exchange_rates[q]=velocity*width*H*MM_PER_METER; //[mm-m2/d]
+    //cant flip the surface gradient 
+    if (exchange_rates[q]>0){exchange_rates[q]=min(exchange_rates[q],(Hfrom*MM_PER_METER-(gelev_to-gelev_from)*MM_PER_METER-stor_to  )*Ato  /Options.timestep);}
+    else                    {exchange_rates[q]=max(exchange_rates[q],(Hto  *MM_PER_METER+(gelev_to-gelev_from)*MM_PER_METER-stor_from)*Afrom/Options.timestep);}
 
+    //can't remove more than is there
     if (exchange_rates[q]>0){exchange_rates[q]=min(exchange_rates[q],+stor_from*Afrom/Options.timestep);}
     else                    {exchange_rates[q]=max(exchange_rates[q],-stor_to  *Ato  /Options.timestep);}
 
+    //cout<<"velocity: "<<velocity<<" m/d fl:"<<distance<<" m "<<surf_grad<<" m/m H:"<<H<<" m"<<_aInitGlacierHeight[_kFrom[q]]<<" "<<_aInitGlacierHeight[_kTo[q]]<<" "<<elev_from<<" "<<elev_to<<endl;
+    //cout<<" velcalc: v:"<<velocity<<" w:"<<width<<" H:"<<H<<" "<<velocity*width*H*MM_PER_METER<< " "<<len_from<<" "<<len_to<<" "<<slope<<endl;
+    //cout<<"ICEFLOW: "<<q<<" "<<_kFrom[q]<<" "<<_kTo[q]<<" dist:"<<distance<<" Af:"<<Afrom<<" At:"<<Ato<<" W(m):"<<width<<" ht:"<<H<<" v:"<<velocity<<" s:"<<slope<<" "<<exchange_rates[q]<<endl;
+    //cout<<"         "<<q<<" sfr:"<<stor_from/MM_PER_METER<<" sto:"<<stor_to/MM_PER_METER<<endl; 
+// 
     //update local history of storage
     stor[_kFrom[q]]-=exchange_rates[q]/Afrom*Options.timestep;
     stor[  _kTo[q]]+=exchange_rates[q]/Ato  *Options.timestep;
 
   }
   delete [] stor;
+  //ExitGracefully("TESTING ",STUB);
 }
