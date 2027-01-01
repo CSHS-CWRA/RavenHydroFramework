@@ -225,7 +225,7 @@ void CmvLatIceFlow::GetLateralExchange(const double *const *state_vars,
 
     slope=surf_grad;
 
-    if (slope>0){slope=min(slope, 0.3);} //restriction 
+    if (slope>0){slope=min(slope, 0.3);} //restriction
     else        {slope=max(slope,-0.3);}
 
     //if (surf_grad<0){H=Hfrom;}else{H=Hto;  }
@@ -242,7 +242,7 @@ void CmvLatIceFlow::GetLateralExchange(const double *const *state_vars,
 
     exchange_rates[q]=velocity*width*H*MM_PER_METER; //[mm-km2/d]
 
-    //cant flip the surface gradient 
+    //cant flip the surface gradient
     if (exchange_rates[q]>0){exchange_rates[q]=min(exchange_rates[q],(Hfrom*MM_PER_METER-(gelev_to-gelev_from)*MM_PER_METER-stor_to  )*Ato  /Options.timestep);}
     else                    {exchange_rates[q]=max(exchange_rates[q],(Hto  *MM_PER_METER+(gelev_to-gelev_from)*MM_PER_METER-stor_from)*Afrom/Options.timestep);}
 
@@ -253,8 +253,8 @@ void CmvLatIceFlow::GetLateralExchange(const double *const *state_vars,
     //cout<<"velocity: "<<velocity<<" m/d fl:"<<distance<<" m "<<surf_grad<<" m/m H:"<<H<<" m"<<_aInitGlacierHeight[_kFrom[q]]<<" "<<_aInitGlacierHeight[_kTo[q]]<<" "<<elev_from<<" "<<elev_to<<endl;
     //cout<<" velcalc: v:"<<velocity<<" w:"<<width<<" H:"<<H<<" "<<velocity*width*H*MM_PER_METER<< " "<<len_from<<" "<<len_to<<" "<<slope<<endl;
     //cout<<"ICEFLOW: "<<q<<" "<<_kFrom[q]<<" "<<_kTo[q]<<" dist:"<<distance<<" Af:"<<Afrom<<" At:"<<Ato<<" W(m):"<<width<<" ht:"<<H<<" v:"<<velocity<<" s:"<<slope<<" "<<exchange_rates[q]<<endl;
-    //cout<<"         "<<q<<" sfr:"<<stor_from/MM_PER_METER<<" sto:"<<stor_to/MM_PER_METER<<endl; 
-// 
+    //cout<<"         "<<q<<" sfr:"<<stor_from/MM_PER_METER<<" sto:"<<stor_to/MM_PER_METER<<endl;
+//
     //update local history of storage
     stor[_kFrom[q]]-=exchange_rates[q]/Afrom*Options.timestep;
     stor[  _kTo[q]]+=exchange_rates[q]/Ato  *Options.timestep;

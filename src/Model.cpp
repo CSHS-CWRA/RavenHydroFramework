@@ -53,7 +53,7 @@ CModel::CModel(const int        nsoillayers,
   _nInterHydro = 0;     _pInterHydro = NULL;
   _nCustomTables = 0;   _pCustomTables = NULL;
 
-  _nLatFlowProcesses=0; 
+  _nLatFlowProcesses=0;
   _nTotalConnections=0;
   _nTotalLatConnections=0;
 

@@ -1799,8 +1799,8 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
           i++;
         }
         // \todo - have to remove any water from upstream control structures with different target basin
-        // this is because DV_QOUTRES represents all outflow from the reservoir, not just that going to pdown  
-        // this flow likely has to be given its own DV 
+        // this is because DV_QOUTRES represents all outflow from the reservoir, not just that going to pdown
+        // this flow likely has to be given its own DV
         /*for(int in = 0; in < nInlets; in++)
         {
           if (pModel->GetSubBasin(p_in[in])->GetReservoir() != NULL) {
@@ -1904,7 +1904,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
         // First constraint equation (mass balance):
         // -----------------------------------------------------------------------
         // dV/dh*(hnew-hold)/dt=(Qin-Qout-ET*A+P*A-sum demands-seep)
-        //  A/dt * (dh^+-dh^-) - 0.5 * Qin^{n+1} + 0.5 * Qout^{n+1} + 1.0*{demands} = P*A-ET*A-seep+0.5*Qin^n-0.5*Qout^n  
+        //  A/dt * (dh^+-dh^-) - 0.5 * Qin^{n+1} + 0.5 * Qout^{n+1} + 1.0*{demands} = P*A-ET*A-seep+0.5*Qin^n-0.5*Qout^n
         //  h-dh=hold
         //  must fix area at A^n-1 and stage used for flows at h^n-1
         //------------------------------------------------------------------------
@@ -2029,7 +2029,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
 
         h_iter[p]=-1;
       }
-      else /* if (aDisableSDCurve[p])*/ 
+      else /* if (aDisableSDCurve[p])*/
       {
         if (!pRes->HasCapacityCurve())//keep same rows - make inert equations
         {
@@ -2043,7 +2043,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
         else /* Capacity curve ALWAYS enforced, even when (especially when?) SD curve is disabled */
         {
           //------------------------------------------------------------------------
-          //   Qout <= Qout_guess + dQ/dh * (h-h_guess) 
+          //   Qout <= Qout_guess + dQ/dh * (h-h_guess)
           //------------------------------------------------------------------------
           double h_guess=h_old; //first guess - h unchanged
           double Q_guess;
@@ -2051,7 +2051,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
           Q_guess = pRes->GetMaxDischargeFromStage (h_guess);
           dQdh    = pRes->GetMaxDischargeDerivative(h_guess);
           h_iter[p]=h_guess;
-          upperswap(dQdh,0.0001);  
+          upperswap(dQdh,0.0001);
 
           col_ind[0]=GetDVColumnInd(DV_QOUTRES ,_aResIndices[p]); row_val[0]=1.0;
           col_ind[1]=GetDVColumnInd(DV_DSTAGE  ,_aResIndices[p]); row_val[1]=-dQdh;
@@ -2470,7 +2470,7 @@ void CDemandOptimizer::SolveManagementProblem(CModel *pModel, const optStruct &O
           h_guess=h_iter[p];
           Q_guess = pRes->GetMaxDischargeFromStage (h_guess);
           dQdh    = pRes->GetMaxDischargeDerivative(h_guess);
-          upperswap(dQdh,0.0001);  
+          upperswap(dQdh,0.0001);
 
           RHS       =Q_guess-dQdh*(h_guess-h_old);
 

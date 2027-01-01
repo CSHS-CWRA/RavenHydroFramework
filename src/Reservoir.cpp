@@ -692,7 +692,7 @@ bool   CReservoir::HasCapacityCurve         () const{
   return (_nCap>0);
 }
 //////////////////////////////////////////////////////////////////
-/// \return maximum capacity discharge given stage 
+/// \return maximum capacity discharge given stage
 //
 double CReservoir::GetMaxDischargeFromStage (const double &h) const
 {
@@ -1087,7 +1087,7 @@ string CReservoir::GetCurrentConstraint() const {
   case(RC_MAX_FLOW_DECREASE): {return "RC_MAX_FLOW_DECREASE"; }
   case(RC_MIN_FLOW):          {return "RC_MIN_FLOW"; }
   case(RC_MAX_FLOW):          {return "RC_MAX_FLOW"; }
-  case(RC_OVERRIDE_FLOW):     {return "RC_OVERRIDE_FLOW"; } 
+  case(RC_OVERRIDE_FLOW):     {return "RC_OVERRIDE_FLOW"; }
   case(RC_MAX_CAPACITY):      {return "RC_MAX_CAPACITY";}
   case(RC_DRY_RESERVOIR):     {return "RC_DRY_RESERVOIR"; }
   case(RC_MANAGEMENT):        {return "RC_MANAGEMENT"; }
@@ -1866,7 +1866,7 @@ double  CReservoir::RouteWater(const double &Qin_old,
   {
     Qmin=0;
     Qmax=ALMOST_INF;
-    double h_obs    =_pObsStage->GetSampledValue(nn); 
+    double h_obs    =_pObsStage->GetSampledValue(nn);
     double h_obs_end=_pObsStage->GetSampledValue(nn+1);
     double Qout_obs =_pObsFlow ->GetSampledValue(nn); //mean flow over timestep
     double dSdt=(GetVolume(h_obs)+GetVolume(h_obs_end))/tstep;
@@ -1890,7 +1890,7 @@ double  CReservoir::RouteWater(const double &Qin_old,
     if(Qoverride!=RAV_BLANK_DATA) {
       if((constraint!=RC_MAX_FLOW_INCREASE) &&
          (constraint!=RC_MAX_FLOW_DECREASE) &&
-         (constraint!=RC_TARGET) && 
+         (constraint!=RC_TARGET) &&
          (constraint!=RC_MIN_STAGE)) { constraint=RC_OVERRIDE_FLOW; } //Specified override flow
       if (_naturalize){
         constraint=RC_NATURALIZED;
@@ -1949,7 +1949,7 @@ double  CReservoir::RouteWater(const double &Qin_old,
   }
 
   //special correction : exceeded limiting stage; fix stage and re-calculate reservoir outflow
-  // should NOT be used with capacity curve  
+  // should NOT be used with capacity curve
   //---------------------------------------------------------------------------------------------
   if(stage_new>stage_limit) {
     constraint=RC_MAX_STAGE; //max stage exceedance
