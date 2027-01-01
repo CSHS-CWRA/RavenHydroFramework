@@ -950,7 +950,7 @@ void fractionalUH(const double *UH, const int N, double *H, double alpha)
   if (H==NULL){
     ExitGracefully("fractionalUH: unallocated memory of argument",RUNTIME_ERR);
   }
-  
+
   for (int i=0;i<N; i++){H[i]=0.0;}
 
   if (alpha==1.0){H[0]=1.0; return;                         }//discrete impulse
@@ -959,7 +959,7 @@ void fractionalUH(const double *UH, const int N, double *H, double alpha)
   double sum=0;
   double *t=new double[N+1];
   double *G=new double[N+1];
-  for(int n=0;n<N; n++) { 
+  for(int n=0;n<N; n++) {
     t[n]=(double)(n);
     sum+=UH[n];
     G[n]=sum;
@@ -1032,7 +1032,7 @@ void TestFractionalUH(){
 double CSubBasin::GetPartIntegratedOutflow(const double &alpha, const double &tstep) const//[m3]
 {
   double Q=0.0;
-  
+
   if (_nQinHist>0){ //non-headwater basin
     double *tmpUH=new double [_nQinHist];
     fractionalUH(_aRouteHydro,_nQinHist,tmpUH,alpha);
@@ -1047,7 +1047,7 @@ double CSubBasin::GetPartIntegratedOutflow(const double &alpha, const double &ts
   Q*=(tstep*SEC_PER_DAY); //actually instantaneous, not integrated
 
   Q+=(1.0-alpha)*GetIntegratedLocalOutflow(tstep);
-  
+
   return Q; //integrated
 }
 //////////////////////////////////////////////////////////////////

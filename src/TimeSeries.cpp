@@ -886,8 +886,8 @@ CTimeSeries *CTimeSeries::Parse(CParser *p, bool is_pulse, string name, long lon
       }
       else { //interpolate with wraparound
         bool year_is_leap=IsLeapYear(tt.year,Options.calendar);
-        double leap1=(int)(year_is_leap && (tt.julian_day>31+29));//end of day on Feb 29 
-        double leap2=(int)(year_is_leap && (tt.julian_day<31+28));//start of day on Feb 29 
+        double leap1=(int)(year_is_leap && (tt.julian_day>31+29));//end of day on Feb 29
+        double leap2=(int)(year_is_leap && (tt.julian_day<31+28));//start of day on Feb 29
         double lastday=days[nEvents-1]-365-leap1;
         double nextday=days[0];
         double lastval=vals[nEvents-1];

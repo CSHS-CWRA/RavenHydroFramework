@@ -108,7 +108,7 @@ double CmvConvolution::LocalCumulDist(const double& t, const CHydroUnit* pHRU) c
   return 1.0;
 }
 //////////////////////////////////////////////////////////////////
-/// \brief returns duration of the unit hydrograph [d] 
+/// \brief returns duration of the unit hydrograph [d]
 //
 double CmvConvolution::UHDuration(const CHydroUnit *pHRU) const
 {
@@ -208,7 +208,7 @@ static double SumCumUH(const conv_kernel &k,const int a)
   if (a<=k.N+1){return k.P[a];}
   return k.P[k.N+1]+(double)(a-k.N-1);
 }
- 
+
 
 //////////////////////////////////////////////////////////////////
 /// \brief Returns participating parameter list
@@ -256,7 +256,7 @@ void CmvConvolution::GetParticipatingStateVarList(convolution_type absttype, sv_
   nSV = 0;
   for (int i=0;i<_nStores;i++)
   {
-    aSV [nSV]=CONV_STOR; 
+    aSV [nSV]=CONV_STOR;
     aLev[nSV]=(conv_index*_nStores)+i;
     nSV++;
   }
@@ -306,7 +306,7 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
   //outflow from convolution storage
   double orig_storage_i;
   double sumrem;
-  if (!_smartmode) //potentially truncated - one store for each time step  
+  if (!_smartmode) //potentially truncated - one store for each time step
   {
      static double aUnitHydro[MAX_CONVOL_STORES];
      int N =0; //number of terms in Unit hydrograph
@@ -340,19 +340,19 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
     for (i=0; i<N; i++){TS_new+=S[i];}
     rates[2*_nStores]=(TS_new-TS_old)/tstep;
   }
-  else 
+  else
   {
     //Claude-generated smart mode option, contributed by N. Schuetze, cleaned by JRC
     //SMART MODE: each of the _nStores stores holds one store containing interval time steps of input history
-    //CONV_STOR[0] is the open store. 
+    //CONV_STOR[0] is the open store.
     //Inputs are assumed to be spread evenly over the interval steps of their store, so a store releases the
-    //store-averaged unit hydrograph g(a)=(H(a+1)-H(a-interval+1))/interval at age a of its first input. 
+    //store-averaged unit hydrograph g(a)=(H(a+1)-H(a-interval+1))/interval at age a of its first input.
 
     const conv_kernel &uh=GetKernel(pHRU,Options);
 
-    const int interval=max(1,(int)(ceil((double)(uh.N)/(double)(_nStores-1)))); 
+    const int interval=max(1,(int)(ceil((double)(uh.N)/(double)(_nStores-1))));
 
-    int nshift;                                                              
+    int nshift;
     nshift=(int)(floor(state_vars[iFrom[2*_nStores+1]]+0.5))+1;     //CONV_INCREM
     nshift=max(1,min(nshift,interval));
 
@@ -400,7 +400,7 @@ void   CmvConvolution::GetRatesOfChange( const double      *state_vars,
     double TS_new=0;
     for (i=0; i<_nStores; i++){TS_new+=S[i];}
     rates[2*_nStores]=(TS_new-TS_old)/tstep;
- 
+
     //update step counter of the open store (state nshift-1 -> nshift, or back to 0 after the shift)
     if (nshift==interval){rates[2*_nStores+1]=-((double)(nshift-1))/tstep;}
     else                 {rates[2*_nStores+1]=+1.0/tstep;}

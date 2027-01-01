@@ -961,7 +961,7 @@ void ParseManagementFile(CModel *&pModel, optStruct &Options)
       if (Len>=M+1){
         for(int j = 0; j < M; j++)
         {
-          aY[j]=s_to_d(s[j]); 
+          aY[j]=s_to_d(s[j]);
         }
       }
       //body
@@ -974,7 +974,7 @@ void ParseManagementFile(CModel *&pModel, optStruct &Options)
             aX[i] = s_to_d(s[0]);
             for(int j = 0; j < M; j++)
             {
-              aA[i][j]=s_to_d(s[j]); 
+              aA[i][j]=s_to_d(s[j]);
             }
           }
           else {

@@ -170,7 +170,7 @@ void   CmvLatAdvection::GetLateralExchange(const double * const *state_vars, //a
     exchange_rates[q]=0.0;
     if(vol>1e-6) //note: otherwise Q should generally be constrained to be <vol/tstep & 0.0<rates[q]<(m/tstep/Rf)
     {
-      exchange_rates[q]=(Q[q])*mass/vol*corr; //[mm-m2/d]*[mg/m2]/[mm]=[mg/d] 
+      exchange_rates[q]=(Q[q])*mass/vol*corr; //[mm-m2/d]*[mg/m2]/[mm]=[mg/d]
 
       ExitGracefullyIf(mass<-1e-9,"CmvLatAdvection - negative mass",RUNTIME_ERR);
       if(fabs(exchange_rates[q])>Asource*mass/tstep) { exchange_rates[q]=(Q[q]/fabs(Q[q]))*Asource*mass/tstep; }//emptying out compartment

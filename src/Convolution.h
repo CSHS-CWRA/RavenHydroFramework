@@ -23,7 +23,7 @@ struct conv_kernel
 {
   int            N; ///< number of time steps of the unit hydrograph
   vector<double> H; ///< fraction released before age a [time steps] (H[0]=0, H[N]=1), [size N+1]
-  vector<double> P; ///< sum of H[j] for j<a, [size N+2] 
+  vector<double> P; ///< sum of H[j] for j<a, [size N+2]
 };
 
 ///////////////////////////////////////////////////////////////////

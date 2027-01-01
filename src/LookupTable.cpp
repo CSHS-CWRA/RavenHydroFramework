@@ -79,7 +79,7 @@ string C2DLookupTable::GetName() const
 
 
 //////////////////////////////////////////////////////////////////
-// interpolates from 2D lookup table after clamping inputs to provided domain 
+// interpolates from 2D lookup table after clamping inputs to provided domain
 //
 double InterpolateSurface(const double &x,const double &y,
                           const double *aX,const double *aY, double **aZ,
